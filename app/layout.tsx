@@ -35,6 +35,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </LiveMatchProvider>
           </AccountProvider>
         </ConvexClientProvider>
+        <footer style={{
+          textAlign: 'center',
+          padding: '12px',
+          fontFamily: "'Press Start 2P', monospace",
+          fontSize: '9px',
+          color: '#2f4068',
+          borderTop: '2px solid #060a14',
+          background: '#030609',
+          letterSpacing: '1px'
+        }}>
+          CREATED BY{' '}
+          <a href="https://x.com/EdCriptoFi" target="_blank" rel="noopener noreferrer"
+            style={{ color: '#2dff8a', textDecoration: 'none' }}>
+            ED
+          </a>
+          {' '}· ZERO CUP 2026 · POWERED BY 0G
+        </footer>
       </body>
     </html>
   )

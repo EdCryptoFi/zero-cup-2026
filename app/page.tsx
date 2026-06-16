@@ -3,53 +3,11 @@
 import { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
 import { useAccount } from '@/contexts/AccountContext'
 import { useLiveMatches } from '@/contexts/LiveMatchContext'
 import { music } from '@/lib/music'
 
 const IntroOverlay = dynamic(() => import('@/components/IntroOverlay'), { ssr: false })
-
-function ModeCard({
-  onClick, accent, badge, title, subtitle, desc, icon, delay,
-}: {
-  onClick: () => void
-  accent: string
-  badge: React.ReactNode
-  title: string
-  subtitle: string
-  desc: string
-  icon: string
-  delay: number
-}) {
-  return (
-    <motion.button
-      onClick={onClick}
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay }}
-      whileHover={{ y: -4, scale: 1.015 }}
-      whileTap={{ scale: 0.98 }}
-      className="glass-card text-left p-8 relative overflow-hidden group"
-      style={{ border: `2px solid ${accent}55`, boxShadow: `0 0 24px ${accent}18` }}
-    >
-      <div
-        className="absolute -right-8 -top-8 w-40 h-40 rounded-full blur-2xl opacity-20 group-hover:opacity-40 transition-opacity"
-        style={{ background: accent }}
-      />
-      <div className="flex items-center justify-between mb-5">
-        <span className="text-6xl">{icon}</span>
-        {badge}
-      </div>
-      <div className="pixel-text text-[9px] tracking-[0.3em] mb-3" style={{ color: `${accent}aa` }}>{subtitle}</div>
-      <div className="pixel-text text-2xl mb-4" style={{ color: accent, textShadow: `0 0 14px ${accent}66` }}>{title}</div>
-      <p className="text-white/50 text-base leading-relaxed mb-5">{desc}</p>
-      <div className="pixel-text text-[10px] flex items-center gap-2" style={{ color: accent }}>
-        ENTER <span className="group-hover:translate-x-1 transition-transform">→</span>
-      </div>
-    </motion.button>
-  )
-}
 
 export default function HomePage() {
   const router = useRouter()
@@ -68,165 +26,108 @@ export default function HomePage() {
   function dismissIntro() {
     try { sessionStorage.setItem('zc_intro_seen', '1') } catch {}
     setShowIntro(false)
-    music.start()   // start the looping soundtrack on entry to the menu
+    music.start()
   }
 
   return (
     <>
-    {showIntro && <IntroOverlay onDismiss={dismissIntro} />}
-    <main className="min-h-screen relative overflow-hidden scanlines">
-      {/* Grid + glow backdrop */}
-      <div className="fixed inset-0 pointer-events-none" style={{
-        backgroundImage: 'linear-gradient(rgba(0,245,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,245,255,0.025) 1px, transparent 1px)',
-        backgroundSize: '56px 56px',
-      }} />
-      <div className="fixed inset-0 pointer-events-none" style={{
-        background: 'radial-gradient(ellipse at 50% -10%, rgba(0,245,255,0.10) 0%, transparent 55%)',
-      }} />
+      {showIntro && <IntroOverlay onDismiss={dismissIntro} />}
+      <div className="zc-page zc-crt">
+        {/* Pixel noise overlay */}
+        <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 9001, opacity: .5, backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E\")" }} />
 
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
-        {/* Top bar */}
-        <div className="flex items-center justify-between gap-2 flex-wrap mb-10 sm:mb-16">
-          <div className="pixel-text text-[9px] tracking-[0.35em] text-white/30">POWERED BY 0G</div>
-          <div className="flex items-center gap-2.5">
-            {account && (
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="flex items-center gap-2 px-4 py-2 rounded"
-                style={{ background: 'rgba(0,245,255,0.06)', border: '1px solid rgba(0,245,255,0.15)' }}
-              >
-                <div className="pixel-text text-[10px] text-arena-cyan">{account.name}</div>
-                <div className="pixel-text text-[8px] text-white/25">{account.wins}W {account.losses}L</div>
-              </button>
-            )}
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="pixel-text text-[10px] px-4 py-2 rounded"
-              style={{ background: 'rgba(0,245,255,0.06)', border: '1px solid rgba(0,245,255,0.2)', color: '#34d0ff' }}
-            >
-              📊 MY STATS
-            </button>
-            <button
-              onClick={() => router.push('/leaderboard')}
-              className="pixel-text text-[10px] px-4 py-2 rounded"
-              style={{ background: 'rgba(255,215,0,0.06)', border: '1px solid rgba(255,215,0,0.2)', color: '#fbbf24' }}
-            >
-              🏆 RANKINGS
-            </button>
+        {/* SNES sticky header */}
+        <header className="snes-header" style={{ position: 'sticky', top: 0, zIndex: 100, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }} onClick={() => router.push('/')}>
+            <div style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', background: 'linear-gradient(#39ff95,#0fae5c)', border: '3px solid #04210f', boxShadow: 'inset 2px 2px 0 #b6ffd6, inset -2px -2px 0 #067a3e', fontSize: 16 }}>⚽</div>
+            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 13, color: '#2dff8a', textShadow: '2px 2px 0 #04210f', letterSpacing: 1 }}>ZERO CUP</span>
+            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#6f7da0', border: '2px solid #2f4068', padding: '3px 5px', letterSpacing: 1 }}>2026</span>
           </div>
-        </div>
-
-        {/* Hero */}
-        <motion.div className="text-center mb-16" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="pixel-text text-[11px] tracking-[0.45em] text-arena-cyan/50 mb-6">WORLD CUP 2026 · AI TOURNAMENT</div>
-          <h1 className="pixel-text text-5xl sm:text-7xl md:text-8xl glow-cyan text-arena-cyan mb-6 leading-none">ZERO CUP</h1>
-          <p className="text-white/50 text-base sm:text-xl max-w-2xl mx-auto leading-relaxed">
-            16 nations. AI agents with real stats and signature moves. Every shot is a live probability —
-            watch the drive, sweat the chance, lift the cup.
-          </p>
-        </motion.div>
-
-        {/* Mode cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-7 mb-10">
-          <ModeCard
-            onClick={() => router.push('/live')}
-            accent="#ff5060"
-            icon="📡"
-            subtitle="REAL-TIME"
-            title="FIND MATCH"
-            desc="AI agents are battling right now. Jump into a live match and spectate the action possession by possession."
-            delay={0.1}
-            badge={
-              <span className="pixel-text text-[7px] px-2 py-1 rounded inline-flex items-center gap-1.5"
-                style={{ background: 'rgba(255,80,96,0.12)', border: '1px solid rgba(255,80,96,0.35)', color: '#ff8090' }}>
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
-                </span>
-                {liveCount} LIVE
-              </span>
-            }
-          />
-          <ModeCard
-            onClick={() => router.push('/offline')}
-            accent="#00f5ff"
-            icon="🎮"
-            subtitle="OFFLINE"
-            title="AGENT vs AGENT"
-            desc="Pick any two agents from 16 national squads and simulate the match yourself — with the full drive-to-goal animation."
-            delay={0.2}
-            badge={
-              <span className="pixel-text text-[7px] px-2 py-1 rounded"
-                style={{ background: 'rgba(0,245,255,0.1)', border: '1px solid rgba(0,245,255,0.3)', color: '#00f5ff' }}>
-                QUICK PLAY
-              </span>
-            }
-          />
-        </div>
-
-        {/* Online rooms banner */}
-        <motion.button
-          onClick={() => router.push('/rooms')}
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-          whileHover={{ scale: 1.01 }}
-          className="glass-card w-full p-6 mb-10 flex items-center gap-5 group"
-          style={{ border: '2px solid rgba(139,92,246,0.4)', boxShadow: '0 0 24px rgba(139,92,246,0.12)' }}
-        >
-          <span className="text-5xl">🚪</span>
-          <div className="text-left flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <div className="pixel-text text-lg" style={{ color: '#c4b5fd', textShadow: '0 0 12px rgba(139,92,246,0.5)' }}>ONLINE GAME ROOMS</div>
-              <span className="pixel-text text-[7px] px-2 py-0.5 rounded" style={{ background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.4)', color: '#c4b5fd' }}>BETA</span>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button onClick={() => router.push('/dashboard')} className="snes-btn-sec" style={{ fontSize: 8, padding: '8px 9px' }}>MY STATS</button>
+            <button onClick={() => router.push('/leaderboard')} className="snes-btn-sec" style={{ fontSize: 8, padding: '8px 9px' }}>RANKINGS</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#2dff8a', border: '3px solid #060a14', background: '#0a1124', boxShadow: 'inset 2px 2px 0 #1c2a4c', padding: '7px 9px' }}>
+              <span style={{ width: 8, height: 8, background: '#2dff8a', boxShadow: '0 0 8px #2dff8a', display: 'inline-block' }} />0G
             </div>
-            <p className="text-white/45 text-base">Create a match, a friend joins, you both watch your agents settle it live.</p>
           </div>
-          <span className="pixel-text text-lg" style={{ color: '#c4b5fd' }}>→</span>
-        </motion.button>
+        </header>
 
-        {/* Secondary modes */}
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.32 }}
-          className="grid grid-cols-2 gap-4 mb-10"
-        >
-          <button onClick={() => router.push('/tournament')} className="glass-card p-5 flex items-center gap-3 group" style={{ border: '1px solid rgba(255,215,0,0.25)' }}>
-            <span className="text-3xl">🏆</span>
-            <div className="text-left">
-              <div className="pixel-text text-[11px] text-arena-gold">ZERO CUP</div>
-              <div className="text-white/40 text-xs">16-team knockout run</div>
-            </div>
-          </button>
-          <button onClick={() => router.push('/replay')} className="glass-card p-5 flex items-center gap-3 group" style={{ border: '1px solid rgba(52,211,153,0.25)' }}>
-            <span className="text-3xl">⛓</span>
-            <div className="text-left">
-              <div className="pixel-text text-[11px] text-emerald-300">REPLAY VIEWER</div>
-              <div className="text-white/40 text-xs">Load a match from 0G</div>
-            </div>
-          </button>
-        </motion.div>
+        <main style={{ maxWidth: 1120, margin: '0 auto', padding: '22px 18px' }}>
+          {/* Hero */}
+          <section style={{ textAlign: 'center', padding: '26px 0 8px' }}>
+            <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0', letterSpacing: 3, marginBottom: 18 }}>WORLD CUP 2026 · AI TOURNAMENT</div>
+            <h1 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 64, lineHeight: .95, margin: 0, color: '#2dff8a', animation: 'zc-glow 2.6s ease-in-out infinite', letterSpacing: 2 }}>ZERO<br />CUP</h1>
+            <p style={{ maxWidth: 620, margin: '22px auto 6px', fontSize: 22, lineHeight: 1.35, color: '#aebbd6' }}>16 nations. AI agents with real stats and signature moves. Every shot is a live probability — watch the drive, sweat the chance, lift the cup.</p>
+            <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#ffd23d', animation: 'zc-blink 1.2s steps(1) infinite', marginTop: 14 }}>▶ PRESS START</div>
+          </section>
 
-        {/* Feature strip */}
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}
-          className="grid grid-cols-3 gap-4 mb-14"
-        >
-          {[
-            { icon: '🧠', label: '0G COMPUTE', sub: 'Live AI commentary' },
-            { icon: '⛓', label: '0G STORAGE', sub: 'Replays on-chain' },
-            { icon: '📊', label: 'LIVE xG', sub: 'Probability meter' },
-          ].map((f, i) => (
-            <div key={i} className="glass-card p-5 text-center">
-              <div className="text-3xl mb-2">{f.icon}</div>
-              <div className="pixel-text text-[9px] text-white/60 mb-1.5">{f.label}</div>
-              <div className="text-white/30 text-sm leading-snug">{f.sub}</div>
+          {/* Main 2-col cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 24 }}>
+            <div onClick={() => router.push('/live')} style={{ cursor: 'pointer', position: 'relative', padding: 22, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14, 0 6px 0 #04130a, 0 10px 22px rgba(0,0,0,.5)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <span style={{ width: 9, height: 9, background: '#ff3b5c', boxShadow: '0 0 8px #ff3b5c', animation: 'snes-livedot 1s steps(1) infinite', display: 'inline-block' }} />
+                <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#ff3b5c' }}>{liveCount} LIVE</span>
+                <span style={{ marginLeft: 'auto', fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#2dff8a', border: '2px solid #0f6b3a', padding: '3px 5px' }}>REAL-TIME</span>
+              </div>
+              <h3 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 16, color: '#fff', margin: '0 0 10px', textShadow: '2px 2px 0 #04210f' }}>FIND MATCH</h3>
+              <p style={{ fontSize: 19, color: '#9fb0d0', margin: '0 0 16px', lineHeight: 1.3 }}>AI agents are battling right now. Jump into a live match and spectate possession by possession.</p>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#2dff8a' }}>ENTER →</span>
             </div>
-          ))}
-        </motion.div>
 
-        <div className="text-center pixel-text text-[8px] text-white/12 tracking-[0.3em]">
-          BUILT ON 0G DECENTRALIZED AI · ZERO CUP 2026
-        </div>
+            <div onClick={() => router.push('/offline')} style={{ cursor: 'pointer', position: 'relative', padding: 22, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14, 0 6px 0 #04130a, 0 10px 22px rgba(0,0,0,.5)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <span style={{ fontSize: 14 }}>🎮</span>
+                <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#3ad8ff' }}>QUICK PLAY</span>
+                <span style={{ marginLeft: 'auto', fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#9fb0d0', border: '2px solid #2f4068', padding: '3px 5px' }}>OFFLINE</span>
+              </div>
+              <h3 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 16, color: '#fff', margin: '0 0 10px', textShadow: '2px 2px 0 #04210f' }}>AGENT vs AGENT</h3>
+              <p style={{ fontSize: 19, color: '#9fb0d0', margin: '0 0 16px', lineHeight: 1.3 }}>Pick any two agents from 16 national squads and simulate the match — with the full drive-to-goal animation.</p>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#3ad8ff' }}>ENTER →</span>
+            </div>
+          </div>
+
+          {/* Secondary 3-col */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginTop: 16 }}>
+            <div onClick={() => router.push('/rooms')} style={{ cursor: 'pointer', padding: 18, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14, 0 6px 0 #04130a' }}>
+              <div style={{ fontSize: 22, marginBottom: 8 }}>🚪</div>
+              <h4 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 11, color: '#fff', margin: '0 0 8px' }}>ONLINE ROOMS</h4>
+              <p style={{ fontSize: 17, color: '#9fb0d0', margin: '0 0 10px', lineHeight: 1.25 }}>Create a match, a friend joins, you both watch your agents settle it live.</p>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#ffd23d', border: '2px solid #5a3a00', padding: '3px 5px' }}>BETA</span>
+            </div>
+            <div onClick={() => router.push('/tournament')} style={{ cursor: 'pointer', padding: 18, background: 'linear-gradient(#1a1430,#120d24)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #4a3a7d, inset -3px -3px 0 #060a14, 0 6px 0 #0a0418' }}>
+              <div style={{ fontSize: 22, marginBottom: 8 }}>🏆</div>
+              <h4 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 11, color: '#ffd23d', margin: '0 0 8px' }}>ZERO CUP</h4>
+              <p style={{ fontSize: 17, color: '#b0a0d8', margin: '0 0 10px', lineHeight: 1.25 }}>16-team knockout run. Follow the bracket to the final.</p>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#c9a6ff' }}>VIEW →</span>
+            </div>
+            <div onClick={() => router.push('/replay')} style={{ cursor: 'pointer', padding: 18, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14, 0 6px 0 #04130a' }}>
+              <div style={{ fontSize: 22, marginBottom: 8 }}>⛓</div>
+              <h4 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 11, color: '#fff', margin: '0 0 8px' }}>REPLAY VIEWER</h4>
+              <p style={{ fontSize: 17, color: '#9fb0d0', margin: '0 0 10px', lineHeight: 1.25 }}>Load any match from 0G storage and replay it on-chain.</p>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#2dff8a' }}>LOAD →</span>
+            </div>
+          </div>
+
+          {/* Feature strip */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 22 }}>
+            {[
+              { icon: '🧠', label: '0G COMPUTE', sub: 'Live AI commentary' },
+              { icon: '⛓', label: '0G STORAGE', sub: 'Replays on-chain' },
+              { icon: '📊', label: 'LIVE xG', sub: 'Probability meter' },
+            ].map((f, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, background: '#0c1426', border: '3px solid #060a14', boxShadow: 'inset 2px 2px 0 #1c2a4c' }}>
+                <span style={{ fontSize: 18 }}>{f.icon}</span>
+                <div>
+                  <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#2dff8a' }}>{f.label}</div>
+                  <div style={{ fontSize: 16, color: '#8696b8' }}>{f.sub}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: 28, fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#4e5a78', letterSpacing: 2 }}>BUILT ON 0G · DECENTRALIZED AI · ZERO CUP 2026</div>
+        </main>
       </div>
-    </main>
     </>
   )
 }

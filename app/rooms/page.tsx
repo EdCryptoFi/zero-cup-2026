@@ -12,17 +12,16 @@ import { Player, Team } from '@/lib/types'
 import TeamGrid from '@/components/TeamGrid'
 import { convexEnabled } from '@/components/ConvexClientProvider'
 
-// ── Agent picker modal ─────────────────────────────────────────────
 function AgentPicker({ title, color, onPick, onCancel }: {
   title: string; color: string; onPick: (p: Player, t: Team) => void; onCancel: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)', padding: 16 }}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-        className="glass-card p-5 max-w-md w-full max-h-[85vh] overflow-y-auto" style={{ border: `2px solid ${color}55` }}>
-        <div className="flex items-center justify-between mb-3">
-          <div className="pixel-text text-[10px]" style={{ color }}>{title}</div>
-          <button onClick={onCancel} className="pixel-text text-[8px] text-white/30 hover:text-white/60">✕ CANCEL</button>
+        className="snes-card" style={{ padding: 22, maxWidth: 500, width: '100%', maxHeight: '88vh', overflowY: 'auto', border: `4px solid ${color}55` }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+          <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 11, color }}>{title}</div>
+          <button onClick={onCancel} style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#6f7da0', background: 'none', border: 'none', cursor: 'pointer' }}>✕ CANCEL</button>
         </div>
         <TeamGrid teams={TEAMS} selectedPlayer={null} onSelect={onPick} label="PICK YOUR AGENT" labelColor={color} />
       </motion.div>
@@ -47,7 +46,6 @@ function RoomsLive() {
 
   const room = useQuery(anyApi.rooms.get, myRoomId ? { id: myRoomId } : 'skip') as any
 
-  // Host computes the shared result once the room fills.
   useEffect(() => {
     if (role !== 'host' || !room || computedRef.current) return
     if (room.status === 'full' && !room.resultJson) {
@@ -91,41 +89,40 @@ function RoomsLive() {
 
   if (!account) {
     return (
-      <div className="glass-card p-8 text-center">
-        <div className="pixel-text text-[9px] text-white/30 mb-4">REGISTER TO PLAY ONLINE</div>
-        <button onClick={() => router.push('/offline')} className="btn-primary pixel-text text-[8px]">← CREATE ACCOUNT</button>
+      <div className="snes-card" style={{ padding: 40, textAlign: 'center' }}>
+        <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 14, color: '#6f7da0', marginBottom: 20 }}>REGISTER TO PLAY ONLINE</div>
+        <button onClick={() => router.push('/offline')} className="snes-btn" style={{ fontSize: 11 }}>← CREATE ACCOUNT</button>
       </div>
     )
   }
 
-  // In a room you created/joined
   if (myRoomId && room) {
     const ready = !!room.resultJson
     return (
-      <div className="glass-card p-6 text-center" style={{ border: '2px solid rgba(0,245,255,0.25)' }}>
-        <div className="pixel-text text-[8px] text-white/30 mb-4">{role === 'host' ? 'YOUR ROOM' : 'JOINED ROOM'}</div>
-        <div className="flex items-center justify-center gap-5 mb-5">
-          <div className="text-center">
-            <div className="text-3xl">{room.hostFlag}</div>
-            <div className="pixel-text text-[9px] text-arena-cyan mt-1">{room.hostPlayerName}</div>
-            <div className="pixel-text text-[7px] text-white/30">{room.hostName}</div>
+      <div className="snes-card" style={{ padding: 40, textAlign: 'center' }}>
+        <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#6f7da0', marginBottom: 20, letterSpacing: 2 }}>{role === 'host' ? 'YOUR ROOM' : 'JOINED ROOM'}</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 40, marginBottom: 30 }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 48 }}>{room.hostFlag}</div>
+            <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 12, color: '#2dff8a', marginTop: 8 }}>{room.hostPlayerName}</div>
+            <div style={{ fontFamily: "'VT323', monospace", fontSize: 18, color: '#6f7da0' }}>{room.hostName}</div>
           </div>
-          <div className="pixel-text text-arena-gold text-xl glow-gold">VS</div>
-          <div className="text-center">
-            <div className="text-3xl">{room.guestFlag ?? '❓'}</div>
-            <div className="pixel-text text-[9px] text-arena-purple mt-1">{room.guestPlayerName ?? 'WAITING...'}</div>
-            <div className="pixel-text text-[7px] text-white/30">{room.guestName ?? ''}</div>
+          <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 28, color: '#ffd23d', textShadow: '3px 3px 0 #5a3a00' }}>VS</div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 48 }}>{room.guestFlag ?? '❓'}</div>
+            <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 12, color: '#ff8da0', marginTop: 8 }}>{room.guestPlayerName ?? 'WAITING...'}</div>
+            <div style={{ fontFamily: "'VT323', monospace", fontSize: 18, color: '#6f7da0' }}>{room.guestName ?? ''}</div>
           </div>
         </div>
         {ready ? (
-          <button onClick={watch} className="btn-gold pixel-text text-[10px]" style={{ width: 'auto', padding: '12px 28px' }}>▶ WATCH MATCH</button>
+          <button onClick={watch} className="snes-btn" style={{ fontSize: 13, padding: '18px 36px' }}>▶ WATCH MATCH</button>
         ) : room.status === 'full' ? (
-          <div className="pixel-text text-[8px] text-arena-cyan animate-pulse">SIMULATING MATCH...</div>
+          <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 11, color: '#3ad8ff' }} className="animate-pulse">SIMULATING MATCH...</div>
         ) : (
-          <div className="pixel-text text-[8px] text-white/40 animate-pulse">WAITING FOR OPPONENT TO JOIN...</div>
+          <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#6f7da0' }} className="animate-pulse">WAITING FOR OPPONENT TO JOIN...</div>
         )}
-        <div className="mt-5">
-          <button onClick={() => { setMyRoomId(null); setRole(null) }} className="pixel-text text-[7px] text-white/25 hover:text-white/50">← LEAVE ROOM</button>
+        <div style={{ marginTop: 24 }}>
+          <button onClick={() => { setMyRoomId(null); setRole(null) }} style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0', background: 'none', border: 'none', cursor: 'pointer' }}>← LEAVE ROOM</button>
         </div>
       </div>
     )
@@ -133,44 +130,69 @@ function RoomsLive() {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-4">
-        <div className="pixel-text text-[8px] text-white/40 tracking-widest">OPEN ROOMS</div>
-        <button onClick={() => setPicking({ mode: 'create' })} className="btn-gold pixel-text text-[8px]" style={{ width: 'auto', padding: '8px 18px' }}>
-          ＋ CREATE ROOM
-        </button>
-      </div>
+      {/* Create room + open rooms */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 16, alignItems: 'start' }}>
+        <div style={{ padding: 18, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14, 0 6px 0 #04130a' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+            <span style={{ fontSize: 16 }}>🚪</span>
+            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#2dff8a' }}>CREATE ROOM</span>
+            <span style={{ marginLeft: 'auto', fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#ffd23d', border: '2px solid #5a3a00', padding: '3px 5px' }}>BETA</span>
+          </div>
+          <p style={{ fontSize: 17, color: '#9fb0d0', lineHeight: 1.3, margin: '0 0 16px' }}>
+            Spin up a private match. Share the code, a friend joins, you both watch your agents settle it live on 0G.
+          </p>
+          <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#6f7da0', marginBottom: 6 }}>YOUR ROOM CODE</div>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
+            <div style={{ flex: 1, fontFamily: "'Press Start 2P', monospace", fontSize: 18, color: '#ffd23d', letterSpacing: 4, textAlign: 'center', padding: 12, background: '#0a1124', border: '3px solid #060a14', boxShadow: 'inset 2px 2px 0 #1c2a4c' }}>ZC-????</div>
+            <button className="snes-btn-sec" style={{ fontSize: 8, padding: '0 12px' }}>COPY</button>
+          </div>
+          <button onClick={() => setPicking({ mode: 'create' })} className="snes-btn" style={{ width: '100%', fontSize: 11, padding: 14 }}>
+            + CREATE &amp; PICK SQUAD
+          </button>
+        </div>
 
-      {rooms === undefined ? (
-        <div className="glass-card p-8 text-center pixel-text text-[9px] text-arena-cyan animate-pulse">CONNECTING...</div>
-      ) : openRooms.length === 0 ? (
-        <div className="glass-card p-8 text-center">
-          <div className="pixel-text text-[9px] text-white/25 mb-2">NO OPEN ROOMS</div>
-          <div className="text-white/20 text-sm">Create one and wait for a challenger.</div>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#cfe0ff' }}>OPEN ROOMS</span>
+            <span style={{ fontSize: 16, color: '#7d8aa6' }}>— join one in progress</span>
+          </div>
+
+          {rooms === undefined ? (
+            <div style={{ padding: 30, textAlign: 'center', background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14' }}>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 11, color: '#3ad8ff' }}>CONNECTING...</div>
+            </div>
+          ) : openRooms.length === 0 ? (
+            <div style={{ padding: 30, textAlign: 'center', background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14' }}>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 12, color: '#6f7da0', marginBottom: 10 }}>NO OPEN ROOMS</div>
+              <div style={{ fontSize: 20, color: '#4a5670' }}>Create one and wait for a challenger.</div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {openRooms.map(r => (
+                <div key={r._id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14' }}>
+                  <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 13, color: '#ffd23d', letterSpacing: 2 }}>????</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: 24 }}>{r.hostFlag}</span>
+                    <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#ffd23d' }}>VS</span>
+                    <span style={{ fontSize: 24 }}>❓</span>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 17, color: '#cfe0ff' }}>host: {r.hostName}</div>
+                    <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#2dff8a', marginTop: 4 }}>● WAITING</div>
+                  </div>
+                  <button onClick={() => setPicking({ mode: 'join', id: r._id })} className="snes-btn" style={{ fontSize: 9, padding: '10px 12px' }}>JOIN →</button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      ) : (
-        <div className="space-y-3">
-          {openRooms.map(r => (
-            <motion.div key={r._id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-              className="glass-card p-4 flex items-center gap-3" style={{ border: '1px solid rgba(0,245,255,0.15)' }}>
-              <span className="text-2xl">{r.hostFlag}</span>
-              <div className="flex-1 min-w-0">
-                <div className="pixel-text text-[9px] text-white truncate">{r.hostPlayerName}</div>
-                <div className="pixel-text text-[7px] text-white/30">HOST: {r.hostName}</div>
-              </div>
-              <button onClick={() => setPicking({ mode: 'join', id: r._id })}
-                className="pixel-text text-[8px] px-4 py-2 rounded" style={{ background: 'rgba(0,245,255,0.1)', border: '1px solid rgba(0,245,255,0.3)', color: '#34d0ff' }}>
-                JOIN →
-              </button>
-            </motion.div>
-          ))}
-        </div>
-      )}
+      </div>
 
       <AnimatePresence>
         {picking && (
           <AgentPicker
             title={picking.mode === 'create' ? 'CREATE ROOM — PICK AGENT' : 'JOIN ROOM — PICK AGENT'}
-            color={picking.mode === 'create' ? '#fbbf24' : '#34d0ff'}
+            color={picking.mode === 'create' ? '#ffd23d' : '#3ad8ff'}
             onPick={handlePick} onCancel={() => setPicking(null)}
           />
         )}
@@ -182,18 +204,13 @@ function RoomsLive() {
 function NotConfigured() {
   const router = useRouter()
   return (
-    <div className="glass-card p-7" style={{ border: '1px solid rgba(255,215,0,0.25)' }}>
-      <div className="pixel-text text-[10px] text-arena-gold mb-3">⚙ ONLINE ROOMS NEED CONVEX</div>
-      <p className="text-white/50 text-sm leading-relaxed mb-4">
+    <div className="snes-card" style={{ padding: 32 }}>
+      <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 13, color: '#ffd23d', marginBottom: 16 }}>⚙ ONLINE ROOMS NEED CONVEX</div>
+      <p style={{ fontFamily: "'VT323', monospace", fontSize: 20, color: '#9fb0d0', lineHeight: 1.4, marginBottom: 18 }}>
         Real-time game rooms run on Convex. To switch them on, run this once in the project folder:
       </p>
-      <pre className="bg-black/50 rounded p-3 text-[12px] text-emerald-300/90 overflow-x-auto mb-4 leading-relaxed">npm i convex
-npx convex dev   # logs in, creates the project, sets NEXT_PUBLIC_CONVEX_URL</pre>
-      <p className="text-white/40 text-sm leading-relaxed mb-5">
-        Convex auto-generates the API and pushes the room functions. Once <span className="text-white/70">NEXT_PUBLIC_CONVEX_URL</span> is set,
-        this page becomes live — create a room, share the page, and a friend can join and play your agent.
-      </p>
-      <button onClick={() => router.push('/offline')} className="btn-primary pixel-text text-[8px]">⚽ PLAY OFFLINE INSTEAD</button>
+      <pre style={{ background: '#0a1124', border: '3px solid #060a14', boxShadow: 'inset 2px 2px 0 #1c2a4c', padding: 16, fontSize: 14, color: '#2dff8a', overflowX: 'auto', marginBottom: 18, lineHeight: 1.8 }}>npm i convex{'\n'}npx convex dev</pre>
+      <button onClick={() => router.push('/offline')} className="snes-btn" style={{ fontSize: 10 }}>⚽ PLAY OFFLINE INSTEAD</button>
     </div>
   )
 }
@@ -201,15 +218,29 @@ npx convex dev   # logs in, creates the project, sets NEXT_PUBLIC_CONVEX_URL</pr
 export default function RoomsPage() {
   const router = useRouter()
   return (
-    <main className="min-h-screen relative scanlines">
-      <div className="fixed inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(255,80,96,0.05) 0%, transparent 60%)' }} />
-      <div className="relative z-10 max-w-2xl mx-auto px-4 py-8">
-        <button onClick={() => router.push('/')} className="pixel-text text-[8px] text-white/30 hover:text-white/60 mb-6 block">← HOME</button>
-        <div className="pixel-text text-[8px] text-arena-cyan/40 tracking-[0.4em] mb-2">ZERO CUP 2026 · ONLINE</div>
-        <h1 className="pixel-text text-3xl text-arena-gold glow-gold mb-1">GAME ROOMS</h1>
-        <p className="text-white/30 text-sm mb-8">Create a match, a friend joins, you both watch your agents settle it.</p>
+    <div className="zc-page zc-crt">
+      <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 9001, opacity: .5, backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E\")" }} />
+
+      <header className="snes-header" style={{ position: 'sticky', top: 0, zIndex: 100, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }} onClick={() => router.push('/')}>
+          <div style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', background: 'linear-gradient(#39ff95,#0fae5c)', border: '3px solid #04210f', boxShadow: 'inset 2px 2px 0 #b6ffd6, inset -2px -2px 0 #067a3e', fontSize: 16 }}>⚽</div>
+          <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 13, color: '#2dff8a', textShadow: '2px 2px 0 #04210f', letterSpacing: 1 }}>ZERO CUP</span>
+        </div>
+        <button onClick={() => router.push('/')} className="snes-btn-sec" style={{ fontSize: 8, padding: '8px 10px' }}>◄ BACK</button>
+        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#ffd23d', textShadow: '2px 2px 0 #5a3a00', letterSpacing: 1 }}>GAME ROOMS</span>
+        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#ffd23d', border: '2px solid #5a3a00', padding: '3px 5px' }}>BETA</span>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button onClick={() => router.push('/dashboard')} className="snes-btn-sec" style={{ fontSize: 8, padding: '8px 9px' }}>MY STATS</button>
+          <button onClick={() => router.push('/leaderboard')} className="snes-btn-sec" style={{ fontSize: 8, padding: '8px 9px' }}>RANKINGS</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#2dff8a', border: '3px solid #060a14', background: '#0a1124', boxShadow: 'inset 2px 2px 0 #1c2a4c', padding: '7px 9px' }}>
+            <span style={{ width: 8, height: 8, background: '#2dff8a', boxShadow: '0 0 8px #2dff8a', display: 'inline-block' }} />0G
+          </div>
+        </div>
+      </header>
+
+      <main style={{ maxWidth: 1120, margin: '0 auto', padding: '22px 18px' }}>
         {convexEnabled ? <RoomsLive /> : <NotConfigured />}
-      </div>
-    </main>
+      </main>
+    </div>
   )
 }

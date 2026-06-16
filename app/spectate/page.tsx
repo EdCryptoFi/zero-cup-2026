@@ -66,7 +66,7 @@ function SpectateContent() {
     : null
 
   return (
-    <main className="min-h-screen relative overflow-hidden bg-arena-bg">
+    <main className="min-h-screen relative overflow-hidden" style={{ background: '#060912' }}>
       {/* 3D Pitch */}
       <div className="absolute inset-0">
         <MatchScene
@@ -79,43 +79,42 @@ function SpectateContent() {
 
       {/* HUD */}
       <div className="relative z-10 min-h-screen flex flex-col">
-        {/* Top bar */}
-        <div className="flex items-stretch justify-between gap-2 p-3">
+        {/* SNES Chrome Score Bar */}
+        <div style={{ display: 'flex', alignItems: 'center', padding: '10px 14px', background: 'linear-gradient(#cfd9ec,#7c8aa8)', border: '4px solid #060a14', boxShadow: 'inset 2px 2px 0 #fff, inset -2px -2px 0 #4a5670, 0 5px 0 #2a3550', margin: '8px 8px 0' }}>
           {/* Team A */}
-          <div className="glass-card px-3 py-2 flex items-center gap-2 flex-1">
-            <span className="text-2xl">{match.teamA.flag}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+            <span style={{ fontSize: 28 }}>{match.teamA.flag}</span>
             <div>
-              <div className="pixel-text text-[9px] text-arena-cyan">{match.playerA.shortName}</div>
-              <div className="pixel-text text-[7px] text-white/20">{match.teamA.code}</div>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#0a1530', textShadow: '1px 1px 0 rgba(255,255,255,0.6)' }}>{match.playerA.shortName}</div>
+              <div style={{ fontFamily: "'VT323', monospace", fontSize: 16, color: '#2a3a5a' }}>{match.teamA.code}</div>
             </div>
           </div>
 
-          {/* Score + live */}
-          <div className="glass-card px-4 py-2 flex flex-col items-center justify-center gap-1"
-            style={{ border: '2px solid rgba(255,68,0,0.3)' }}
-          >
-            <div className="flex items-center gap-3">
-              <span className="pixel-text text-3xl text-arena-cyan">{match.scoreA}</span>
-              <span className="pixel-text text-white/20">:</span>
-              <span className="pixel-text text-3xl text-arena-purple">{match.scoreB}</span>
+          {/* Score center */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, background: '#0c1426', border: '3px solid #060a14', boxShadow: 'inset 2px 2px 0 #1c2a4c, inset -2px -2px 0 #000', padding: '6px 18px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 28, color: '#2dff8a', textShadow: '0 0 10px #2dff8a55' }}>{match.scoreA}</span>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 20, color: '#4a5670' }}>:</span>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 28, color: '#ff3b5c', textShadow: '0 0 10px #ff3b5c55' }}>{match.scoreB}</span>
             </div>
             {match.finished ? (
-              <span className="pixel-text text-[7px] text-white/30">FT</span>
+              <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0' }}>FT</span>
             ) : (
-              <div className="flex items-center gap-2">
-                <LivePulse />
-                <span className="pixel-text text-[7px] text-white/30">{match.minute}&apos;</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 8, height: 8, background: '#ff3b5c', boxShadow: '0 0 6px #ff3b5c', display: 'inline-block' }} className="snes-livedot" />
+                <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#ff3b5c' }}>LIVE</span>
+                <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0' }}>{match.minute}&apos;</span>
               </div>
             )}
           </div>
 
           {/* Team B */}
-          <div className="glass-card px-3 py-2 flex items-center gap-2 flex-1 justify-end">
-            <div className="text-right">
-              <div className="pixel-text text-[9px] text-arena-purple">{match.playerB.shortName}</div>
-              <div className="pixel-text text-[7px] text-white/20">{match.teamB.code}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, justifyContent: 'flex-end' }}>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#0a1530', textShadow: '1px 1px 0 rgba(255,255,255,0.6)' }}>{match.playerB.shortName}</div>
+              <div style={{ fontFamily: "'VT323', monospace", fontSize: 16, color: '#2a3a5a' }}>{match.teamB.code}</div>
             </div>
-            <span className="text-2xl">{match.teamB.flag}</span>
+            <span style={{ fontSize: 28 }}>{match.teamB.flag}</span>
           </div>
         </div>
 
@@ -127,25 +126,22 @@ function SpectateContent() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-card p-5 text-center"
-              style={{ border: `2px solid ${winner.team.primaryColor}` }}
+              className="snes-card"
+              style={{ padding: 24, textAlign: 'center' }}
             >
-              <div className="text-3xl mb-2">{winner.team.flag}</div>
-              <div className="pixel-text text-[8px] text-white/30 mb-1">WINNER</div>
-              <div
-                className="pixel-text text-xl mb-1"
-                style={{ color: winner.team.primaryColor, textShadow: `0 0 16px ${winner.team.primaryColor}` }}
-              >
+              <div style={{ fontSize: 36, marginBottom: 10 }}>{winner.team.flag}</div>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#6f7da0', marginBottom: 8 }}>WINNER</div>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 18, color: '#ffd23d', textShadow: '2px 2px 0 #5a3a00', marginBottom: 6 }}>
                 {winner.player.shortName}
               </div>
-              <div className="pixel-text text-arena-gold text-2xl glow-gold mb-4">
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 28, color: '#2dff8a', textShadow: '0 0 16px #2dff8a55', marginBottom: 18 }}>
                 {winner.score}
               </div>
-              <div className="flex gap-3 justify-center">
-                <button onClick={() => router.push('/live')} className="btn-primary pixel-text text-[8px]">
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+                <button onClick={() => router.push('/live')} className="snes-btn-sec" style={{ fontSize: 9 }}>
                   ← FIND MATCH
                 </button>
-                <button onClick={() => router.push('/offline')} className="btn-gold pixel-text text-[8px]" style={{ width: 'auto', padding: '10px 20px' }}>
+                <button onClick={() => router.push('/offline')} className="snes-btn" style={{ fontSize: 9 }}>
                   ⚽ PLAY
                 </button>
               </div>
@@ -155,26 +151,28 @@ function SpectateContent() {
               key={poss?.possession}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="glass-card p-4"
+              className="snes-card"
+              style={{ padding: 16 }}
             >
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <LivePulse />
-                  <span className="pixel-text text-[8px] text-white/30">POSSESSION {possession}</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ width: 8, height: 8, background: '#ff3b5c', boxShadow: '0 0 6px #ff3b5c', display: 'inline-block' }} className="snes-livedot" />
+                  <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0' }}>POSSESSION {possession}</span>
                 </div>
                 <button
                   onClick={() => router.push('/live')}
-                  className="pixel-text text-[8px] text-white/20 hover:text-white/50"
+                  style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0', background: 'none', border: 'none', cursor: 'pointer' }}
                 >
                   ← EXIT
                 </button>
               </div>
               {poss && (
                 <div>
-                  <div className="flex items-center gap-2 mb-2">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                     <div
-                      className="pixel-text text-[8px] px-2 py-0.5 rounded"
                       style={{
+                        fontFamily: "'Press Start 2P', monospace", fontSize: 9,
+                        padding: '4px 8px',
                         background: isAttackA ? match.teamA.primaryColor : match.teamB.primaryColor,
                         color: '#000',
                       }}
@@ -182,16 +180,16 @@ function SpectateContent() {
                       {isAttackA ? match.playerA.shortName : match.playerB.shortName}
                     </div>
                     {poss.scored && (
-                      <span className="pixel-text text-[9px] text-arena-gold glow-gold animate-pulse">⚽ GOAL!</span>
+                      <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#ffd23d', textShadow: '0 0 10px #ffd23d88' }} className="animate-pulse">⚽ GOAL!</span>
                     )}
                   </div>
-                  <p className="text-white/60 text-sm leading-relaxed">
+                  <p style={{ fontFamily: "'VT323', monospace", fontSize: 20, color: '#9fb0d0', lineHeight: 1.4 }}>
                     {poss.narrative ?? poss.plays.map(p => p.label).join(' → ')}
                   </p>
                 </div>
               )}
               {!poss && (
-                <p className="text-white/30 text-sm pixel-text text-[8px] animate-pulse">
+                <p style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#6f7da0' }} className="animate-pulse">
                   MATCH STARTING...
                 </p>
               )}
