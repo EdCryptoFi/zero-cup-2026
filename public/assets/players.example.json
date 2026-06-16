@@ -1,0 +1,19 @@
+{
+  "image": "/assets/players.png",
+  "cols": 4,
+  "rows": 2,
+  "frameW": 128,
+  "frameH": 192,
+  "scale": 1.0,
+  "tint": true,
+  "frames": {
+    "idle": 0,
+    "run0": 1,
+    "run1": 2,
+    "dribble0": 1,
+    "dribble1": 2,
+    "shoot": 3,
+    "celebrate": 4,
+    "fall": 5
+  }
+}

@@ -1,0 +1,12 @@
+.next/
+node_modules/
+.env.local
+.env
+out/
+build/
+*.log
+.DS_Store
+.vercel
+# music binaries — deploy via Vercel, don't store in git
+public/music/*.mp3
+*.mp3
