@@ -73,11 +73,14 @@ export async function POST(req: NextRequest) {
         { role: 'system', content: SYSTEM },
         { role: 'user', content: prompt },
       ],
-      max_tokens: 100,
+      max_tokens: 500,
       temperature: 0.95,
     })
 
-    const narrative = res.choices[0]?.message?.content?.trim() ?? mockFallback()
+    let narrative = res.choices[0]?.message?.content?.trim() ?? ''
+    // Strip <think>...</think> reasoning blocks (minimax-m3 and other CoT models)
+    narrative = narrative.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+    if (!narrative) narrative = mockFallback()
     return NextResponse.json({ narrative })
 
   } catch (e) {
