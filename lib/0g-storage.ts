@@ -13,6 +13,7 @@ export async function uploadToStorage(data: unknown, label: string): Promise<str
 
   const tmpPath = join(tmpdir(), `${label}-${Date.now()}.json`)
 
+  let rootHash: string | null = null
   try {
     const { ZgFile, Indexer } = await import('@0gfoundation/0g-storage-ts-sdk')
     const { ethers } = await import('ethers')
@@ -30,19 +31,17 @@ export async function uploadToStorage(data: unknown, label: string): Promise<str
     const indexer = new Indexer(indexerUrl)
     const [, err] = await indexer.upload(file, rpc, signer)
 
-    unlinkSync(tmpPath)
-
     if (err) {
       console.error('[0G Storage] upload error:', err)
-      return null
+    } else {
+      rootHash = tree?.rootHash() ?? null
     }
-
-    return tree?.rootHash() ?? null
   } catch (e) {
     console.error('[0G Storage] error:', e)
+  } finally {
     try { unlinkSync(tmpPath) } catch {}
-    return null
   }
+  return rootHash
 }
 
 export async function saveMatchResult(result: MatchResult): Promise<string | null> {
@@ -53,6 +52,7 @@ export async function saveMatchResult(result: MatchResult): Promise<string | nul
 export async function downloadFromStorage(rootHash: string): Promise<unknown | null> {
   if (typeof window !== 'undefined') return null
   const tmpPath = join(tmpdir(), `dl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`)
+  let data: unknown = null
   try {
     const { Indexer } = await import('@0gfoundation/0g-storage-ts-sdk')
     const indexerUrl = process.env.ZG_STORAGE_INDEXER ?? 'https://indexer-storage-testnet-turbo.0g.ai'
@@ -63,13 +63,13 @@ export async function downloadFromStorage(rootHash: string): Promise<unknown | n
     const err = Array.isArray(ret) ? ret[ret.length - 1] : ret
     if (err) { console.error('[0G Storage] download error:', err) }
 
-    if (!existsSync(tmpPath)) return null
-    const data = JSON.parse(readFileSync(tmpPath, 'utf-8'))
-    unlinkSync(tmpPath)
-    return data
+    if (existsSync(tmpPath)) {
+      data = JSON.parse(readFileSync(tmpPath, 'utf-8'))
+    }
   } catch (e) {
     console.error('[0G Storage] download error:', e)
+  } finally {
     try { unlinkSync(tmpPath) } catch {}
-    return null
   }
+  return data
 }

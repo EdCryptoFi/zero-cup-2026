@@ -254,6 +254,13 @@ html, body {
 .zc-ball { animation: zc-ball 6s ease-in-out infinite; }
 .zc-xg { animation: zc-xg 1.3s steps(2) infinite; }
 
+/* ── Tactic bar attention glow ── */
+@keyframes zc-tactic-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(52,208,255,0.25), inset 0 0 8px rgba(52,208,255,0.06); border-color: #34d0ff; }
+  50%       { box-shadow: 0 0 28px rgba(52,208,255,0.65), inset 0 0 18px rgba(52,208,255,0.14); border-color: #7efbff; }
+}
+.zc-tactic-glow { animation: zc-tactic-glow 1.2s ease-in-out infinite; }
+
 /* ── Mobile responsive ── */
 @media (max-width: 640px) {
   .zc-grid-2 { grid-template-columns: 1fr !important; }

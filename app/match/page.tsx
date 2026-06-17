@@ -14,8 +14,11 @@ import { sound } from '@/lib/sound'
 import Confetti from '@/components/Confetti'
 import { shareResultCard } from '@/lib/result-card'
 import ZeroGFeed, { zgEmit } from '@/components/ZeroGFeed'
+import type { RandomEvent } from '@/components/RandomEventOverlay'
 
 const Pitch = dynamic(() => import('@/components/Match/PitchTopDown'), { ssr: false })
+const MatchIntroCinematic = dynamic(() => import('@/components/MatchIntroCinematic'), { ssr: false })
+const RandomEventOverlay = dynamic(() => import('@/components/RandomEventOverlay'), { ssr: false })
 
 function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)) }
 function pad(n: number) { return n.toString().padStart(2, '0') }
@@ -189,6 +192,10 @@ function MatchContent() {
   const [goalBursts, setGoalBursts] = useState(0)
   const [muted, setMuted] = useState(false)
   const [ret, setRet] = useState<string | null>(null)
+  const [showCinematic, setShowCinematic] = useState(true)
+  const [randomEvent, setRandomEvent] = useState<RandomEvent | null>(null)
+  const [randomEventCoins, setRandomEventCoins] = useState(30)
+  const [showBackConfirm, setShowBackConfirm] = useState(false)
 
   useEffect(() => { setMuted(sound.isMuted()) }, [])
 
@@ -266,6 +273,17 @@ function MatchContent() {
   const startMatch = useCallback(async () => {
     if (!playerA || !playerB || !teamA || !teamB || runningRef.current) return
     runningRef.current = true
+
+    // 40% chance of a random event cancelling the match (raised for testing)
+    if (Math.random() < 0.40) {
+      const events: RandomEvent[] = ['dog', 'rain']
+      const ev = events[Math.floor(Math.random() * events.length)]
+      const coins = 20 + Math.floor(Math.random() * 20)
+      setRandomEventCoins(coins)
+      setRandomEvent(ev)
+      sound.stopIntro()
+      return
+    }
 
     // Offline: recompute with the chosen tactic. Shared (online room): use the
     // preloaded shared result so both players see the same game.
@@ -363,9 +381,62 @@ function MatchContent() {
 
   return (
     <main className="h-screen flex flex-col bg-[#02030a] overflow-hidden">
+      {/* ── Pre-match cinematic ── */}
+      {showCinematic && teamA && teamB && (
+        <MatchIntroCinematic
+          flagA={teamA.flag} flagB={teamB.flag}
+          nameA={playerA?.shortName ?? teamA.code} nameB={playerB?.shortName ?? teamB.code}
+          onComplete={() => setShowCinematic(false)}
+        />
+      )}
+
+      {/* ── Random event overlay ── */}
+      {randomEvent && teamA && teamB && (
+        <RandomEventOverlay
+          type={randomEvent} flagA={teamA.flag} flagB={teamB.flag}
+          coinsEarned={randomEventCoins}
+          onComplete={() => {
+            setRandomEvent(null)
+            runningRef.current = false
+            router.push(ret === 'tournament' ? '/tournament' : '/')
+          }}
+        />
+      )}
+
+      {/* ── Back confirm dialog ── */}
+      {showBackConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+          <div className="glass-card p-8 text-center max-w-sm mx-4" style={{ border: '2px solid #ef4444' }}>
+            <div className="text-4xl mb-4">⚠️</div>
+            <div className="pixel-text text-[10px] text-[#ef4444] mb-2">LEAVE MATCH?</div>
+            <div className="pixel-text text-[8px] text-white/50 mb-6 leading-relaxed">
+              THE MATCH WILL BE CANCELLED<br />AND PROGRESS WILL BE LOST
+            </div>
+            <div className="flex gap-3 justify-center">
+              <button onClick={() => setShowBackConfirm(false)} className="snes-btn-sec pixel-text text-[9px] px-4 py-2">
+                KEEP PLAYING
+              </button>
+              <button
+                onClick={() => { runningRef.current = false; router.push(ret === 'tournament' ? '/tournament' : '/') }}
+                className="pixel-text text-[9px] px-4 py-2 rounded"
+                style={{ background: 'rgba(239,68,68,0.2)', border: '2px solid #ef4444', color: '#f87171' }}
+              >
+                LEAVE ANYWAY
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Scoreboard ── */}
       <div className="flex items-stretch gap-2 px-2 pt-2 flex-shrink-0">
+        {/* Back button */}
+        <button
+          onClick={() => matchPhase === 'playing' ? setShowBackConfirm(true) : router.push(ret === 'tournament' ? '/tournament' : '/')}
+          className="flex-shrink-0 pixel-text text-[8px] px-2 py-1 rounded self-center"
+          style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)', color: '#f87171' }}
+          title="Voltar"
+        >◄ BACK</button>
         {/* Team A */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 px-2 sm:px-4 py-2 rounded-md" style={{ background: '#070b1c', border: '2px solid #1b2f6b' }}>
           <span className="text-2xl sm:text-3xl flex-shrink-0">{teamA.flag}</span>
@@ -403,8 +474,8 @@ function MatchContent() {
         {matchPhase === 'intro' && (
           <motion.div
             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            className="mx-2 mt-1 flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3 rounded-md"
-            style={{ background: 'linear-gradient(90deg,#0d1a3a,#091226)', border: '2px solid #2a4a9a' }}
+            className="mx-2 mt-1 flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3 rounded-md zc-tactic-glow"
+            style={{ background: 'linear-gradient(90deg,#0d1a3a,#091226)', border: '2px solid #34d0ff' }}
           >
             <div>
               <div className="pixel-text text-[11px] text-arena-cyan tracking-widest font-bold">CHOOSE YOUR TACTIC</div>

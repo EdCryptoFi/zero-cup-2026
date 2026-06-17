@@ -49,7 +49,7 @@ export default function ZeroGFeed() {
   if (events.length === 0) return null
 
   return (
-    <div className="absolute top-3 right-3 z-20 w-56 space-y-1.5 pointer-events-none">
+    <div className="absolute top-3 right-3 z-20 pointer-events-none" style={{ width: 360, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <AnimatePresence mode="popLayout">
         {events.map(e => (
           <motion.div
@@ -59,37 +59,43 @@ export default function ZeroGFeed() {
             exit={{ opacity: 0, x: 20, scale: 0.9 }}
             transition={{ duration: 0.18 }}
             style={{
-              background: 'rgba(2,6,24,0.93)',
-              border: `1px solid ${
-                e.status === 'done' ? 'rgba(52,211,153,0.5)'
-                : e.status === 'error' ? 'rgba(239,68,68,0.4)'
-                : 'rgba(99,102,241,0.4)'
+              background: 'rgba(2,6,24,0.95)',
+              border: `2px solid ${
+                e.status === 'done' ? 'rgba(52,211,153,0.65)'
+                : e.status === 'error' ? 'rgba(239,68,68,0.55)'
+                : 'rgba(99,102,241,0.55)'
               }`,
-              borderRadius: 3,
-              padding: '5px 8px',
+              borderRadius: 4,
+              padding: '10px 14px',
+              boxShadow: `0 0 12px ${
+                e.status === 'done' ? 'rgba(52,211,153,0.15)'
+                : e.status === 'error' ? 'rgba(239,68,68,0.10)'
+                : 'rgba(99,102,241,0.15)'
+              }`,
             }}
           >
             <div style={{
               fontFamily: "'Press Start 2P', monospace",
-              fontSize: 6,
+              fontSize: 10,
               color: e.type === 'ai' ? '#a78bfa' : '#34d399',
-              marginBottom: 2,
+              marginBottom: 6,
               letterSpacing: 0.5,
             }}>
               {e.type === 'ai' ? '⚡ 0G AI' : '⛓ 0G STORAGE'}
               {e.status === 'pending' && (
-                <span style={{ color: '#6366f1', marginLeft: 4 }}>●●●</span>
+                <span style={{ color: '#6366f1', marginLeft: 6 }}>●●●</span>
               )}
               {e.status === 'done' && (
-                <span style={{ color: '#34d399', marginLeft: 4 }}>✓</span>
+                <span style={{ color: '#34d399', marginLeft: 6 }}>✓</span>
               )}
             </div>
             <div style={{
-              fontSize: 10,
+              fontFamily: 'monospace',
+              fontSize: 14,
               color: e.status === 'done' ? '#86efac'
                 : e.status === 'error' ? '#fca5a5'
                 : '#c4b5fd',
-              lineHeight: 1.3,
+              lineHeight: 1.4,
             }}>
               {e.message}
             </div>

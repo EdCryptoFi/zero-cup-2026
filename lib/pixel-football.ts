@@ -129,33 +129,43 @@ export function drawFootballPlayer(
   ctx.ellipse(CANVAS_W/2, CANVAS_H - P*0.4, P*4, P*0.5, 0, 0, Math.PI*2)
   ctx.fill()
 
-  // ── HAIR (rows 0-1) ──────────────────────────────────────────────
-  px(ctx, 4, 0, hr, 6, 1)          // top row
-  px(ctx, 3, 1, hr, 8, 1)          // wider
-  f(ctx, 4, 0, hrH, 3, 1)          // highlight
+  // ── HAIR (rows 0-2) — swept/messy style like ref ────────────────
+  px(ctx, 4, 0, hr, 6, 1)          // top center
+  px(ctx, 3, 1, hr, 8, 2)          // wide base (2 rows for volume)
+  // Side wisps
+  f(ctx, 2, 1, adj(hr, -15), 2, 1) // left wisp
+  f(ctx, 10, 1, adj(hr, -15), 2, 1) // right wisp
+  // Fringe (front of hair, row 2 overlapping forehead)
+  f(ctx, 4, 2, hr, 6, 1)
+  f(ctx, 4, 0, hrH, 4, 1)          // top highlight
 
-  // ── HEAD (rows 2-5) ──────────────────────────────────────────────
-  px(ctx, 2, 2, sk, 10, 4)         // full face block
-  f(ctx, 2, 2, skD, 10, 1)         // forehead shadow
-  f(ctx, 2, 3, skH, 1, 2)          // left edge highlight
-  // Eyebrows
-  f(ctx, 3, 3, '#3a1e08', 3, 1)
-  f(ctx, 8, 3, '#3a1e08', 3, 1)
-  // Eyes (left + right) — compact ISS size
-  f(ctx, 3, 4, '#0f0f20', 2, 1)    // eye L
-  f(ctx, 9, 4, '#0f0f20', 2, 1)    // eye R
-  f(ctx, 3, 4, '#dde0ff', 1, 1)    // white L
-  f(ctx, 9, 4, '#dde0ff', 1, 1)    // white R
+  // ── HEAD (rows 2-6) — match reference proportions ────────────────
+  px(ctx, 2, 2, sk, 10, 5)         // full face block (5 rows tall)
+  f(ctx, 2, 2, skD, 10, 1)         // forehead top shadow
+  f(ctx, 11, 3, skH, 1, 3)         // right edge highlight
+  // Eyebrows — thicker, more expressive
+  f(ctx, 3, 3, '#5a2e0a', 4, 1)
+  f(ctx, 8, 3, '#5a2e0a', 3, 1)
+  // Eyes — bigger, more cartoonish (like reference)
+  px(ctx, 3, 4, '#0f0f20', 3, 2)   // eye L (3w × 2h)
+  px(ctx, 8, 4, '#0f0f20', 3, 2)   // eye R
+  f(ctx, 3, 4, '#dde0ff', 2, 1)    // white L
+  f(ctx, 8, 4, '#dde0ff', 2, 1)    // white R
   f(ctx, 4, 4, '#111', 1, 1)       // pupil L
-  f(ctx, 10, 4, '#111', 1, 1)      // pupil R
-  // Nose
-  f(ctx, 6, 5, skD, 2, 1)
-  // Mouth
-  f(ctx, 4, 6, '#7A2818', 6, 1)
-  f(ctx, 5, 6, '#CC7755', 4, 1)    // lip
+  f(ctx, 9, 4, '#111', 1, 1)       // pupil R
+  f(ctx, 5, 4, 'rgba(255,255,255,0.5)', 1, 1) // eye shine L
+  f(ctx, 10, 4, 'rgba(255,255,255,0.5)', 1, 1) // eye shine R
+  // Nose — two nostrils
+  f(ctx, 5, 5, skD, 1, 1)
+  f(ctx, 8, 5, skD, 1, 1)
+  // Mouth — determined expression
+  f(ctx, 4, 6, '#5a1a0a', 6, 1)
+  f(ctx, 5, 6, '#C06040', 4, 1)    // lip highlight
   // Ears
-  px(ctx, 1, 3, skD, 1, 2)
-  px(ctx, 12, 3, skD, 1, 2)
+  px(ctx, 1, 3, skD, 1, 3)
+  px(ctx, 12, 3, skD, 1, 3)
+  // Chin
+  f(ctx, 4, 7, skD, 6, 1)
 
   // ── NECK (row 6) ─────────────────────────────────────────────────
   px(ctx, 5, 7, sk, 4, 1)
@@ -208,25 +218,27 @@ export function drawFootballPlayer(
       break
 
     case 'run0':
-      // Right leg forward
-      px(ctx, 9, 15, K, 2, 3); f(ctx, 9, 15, KH, 2, 1)
-      px(ctx, 8, 18, Bo, 5, 2); f(ctx, 8, 18, BoH, 5, 1)
-      // Left leg back (raised)
-      px(ctx, 2, 15, K, 2, 2)
-      px(ctx, 1, 17, K, 2, 2)
-      px(ctx, 0, 18, Bo, 4, 2); f(ctx, 0, 18, BoH, 4, 1)
-      if (hasBall) drawBall(ctx, 8, 17)
+      // Right leg forward: thigh diagonal → shin down → boot
+      px(ctx, 9, 14, K, 2, 2); f(ctx, 9, 14, KH, 2, 1)  // thigh
+      px(ctx, 10, 16, K, 2, 2)                             // shin (offset right = diagonal)
+      px(ctx, 10, 18, Bo, 4, 2); f(ctx, 10, 18, BoH, 4, 1)
+      // Left leg back: raised at knee → heel visible
+      px(ctx, 3, 14, K, 2, 1)                              // thigh back
+      px(ctx, 2, 15, K, 2, 2)                              // knee raised
+      px(ctx, 1, 13, Bo, 3, 2); f(ctx, 1, 13, BoH, 3, 1) // boot up behind
+      if (hasBall) drawBall(ctx, 9, 17)
       break
 
     case 'run1':
-      // Left leg forward
-      px(ctx, 3, 15, K, 2, 3); f(ctx, 3, 15, KH, 2, 1)
-      px(ctx, 2, 18, Bo, 5, 2); f(ctx, 2, 18, BoH, 5, 1)
-      // Right leg back (raised)
+      // Left leg forward: thigh diagonal → shin down → boot
+      px(ctx, 3, 14, K, 2, 2); f(ctx, 3, 14, KH, 2, 1)   // thigh
+      px(ctx, 2, 16, K, 2, 2)                               // shin (offset left = diagonal)
+      px(ctx, 2, 18, Bo, 4, 2); f(ctx, 2, 18, BoH, 4, 1)
+      // Right leg back: raised
+      px(ctx, 9, 14, K, 2, 1)
       px(ctx, 10, 15, K, 2, 2)
-      px(ctx, 11, 17, K, 2, 2)
-      px(ctx, 10, 18, Bo, 4, 2); f(ctx, 10, 18, BoH, 4, 1)
-      if (hasBall) drawBall(ctx, 4, 17)
+      px(ctx, 10, 13, Bo, 3, 2); f(ctx, 10, 13, BoH, 3, 1)
+      if (hasBall) drawBall(ctx, 3, 17)
       break
 
     case 'dribble0':

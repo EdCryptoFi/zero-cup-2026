@@ -56,7 +56,7 @@ export default function HomePage() {
           <section style={{ textAlign: 'center', padding: '26px 0 8px' }}>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0', letterSpacing: 3, marginBottom: 18 }}>WORLD CUP 2026 · AI TOURNAMENT</div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/zerocup-logo.png" alt="Zero Cup" style={{ width: 'min(340px, 72vw)', height: 'auto', imageRendering: 'pixelated', filter: 'drop-shadow(0 0 18px rgba(45,255,138,0.35))' }} />
+            <img src="/zerocup-logo.png" alt="Zero Cup" style={{ width: 'min(340px, 72vw)', height: 'auto', imageRendering: 'pixelated', filter: 'drop-shadow(0 0 18px rgba(45,255,138,0.35))', display: 'block', margin: '0 auto' }} />
             <p style={{ maxWidth: 620, margin: '22px auto 6px', fontSize: 22, lineHeight: 1.35, color: '#aebbd6' }}>16 nations. AI agents with real stats and signature moves. Every shot is a live probability — watch the drive, sweat the chance, lift the cup.</p>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#ffd23d', animation: 'zc-blink 1.2s steps(1) infinite', marginTop: 14 }}>▶ PRESS START</div>
           </section>

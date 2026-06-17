@@ -34,10 +34,11 @@ export default function MusicController() {
       onClick={toggle}
       aria-label={muted ? 'Unmute' : 'Mute'}
       title={muted ? 'Sound off' : 'Sound on'}
-      className="fixed bottom-3 left-3 z-[90] pixel-text text-[13px] px-3 py-2 rounded"
-      style={{ background: 'rgba(4,6,15,0.82)', border: '1px solid rgba(255,255,255,0.15)', color: '#cbd5e1', backdropFilter: 'blur(6px)' }}
+      className="fixed bottom-3 left-3 z-[90] pixel-text text-[10px] px-3 py-2 rounded flex items-center gap-2"
+      style={{ background: 'rgba(4,6,15,0.88)', border: `1px solid ${muted ? 'rgba(255,80,80,0.4)' : 'rgba(45,255,138,0.35)'}`, color: muted ? '#f87171' : '#2dff8a', backdropFilter: 'blur(6px)', letterSpacing: 1 }}
     >
-      {muted ? '🔇' : '🔊'}
+      <span style={{ fontSize: 14 }}>{muted ? '🔇' : '🔊'}</span>
+      <span>{muted ? 'SOUND OFF' : 'SOUND ON'}</span>
     </button>
   )
 }

@@ -93,20 +93,35 @@ export default function IntroOverlay({ onDismiss }: Props) {
       ctx.beginPath(); ctx.moveTo(0, H * 0.088); ctx.lineTo(W, H * 0.088); ctx.stroke()
       ctx.beginPath(); ctx.moveTo(0, H * 0.875); ctx.lineTo(W, H * 0.875); ctx.stroke()
 
-      // PNG Logo animation
-      const logoAlpha = Math.min(1, t / 1.1)
+      // PNG Logo animation — entrance once, then continuous loop
+      const logoAlpha = Math.min(1, t / 0.8)
       const img = logoImgRef.current
 
       if (img && img.complete && img.naturalWidth > 0) {
+        // Entrance scale-in over 0.9s, then idle loop
         const scaleIn = Math.min(1, t / 0.9)
-        const pulse = 1 + (t > 1.1 ? Math.sin(t * 2.6) * 0.008 : 0)
-        const sc = (0.6 + 0.4 * scaleIn) * pulse
+        // Continuous: gentle bob + scale pulse
+        const bob = Math.sin(t * 1.8) * H * 0.018
+        const scalePulse = 1 + Math.sin(t * 2.4) * 0.025
+        const sc = (0.55 + 0.45 * scaleIn) * scalePulse
 
-        const maxW = Math.min(W * 0.44, H * 0.48, 360)
+        // 2x bigger than before
+        const maxW = Math.min(W * 0.78, H * 0.82, 560)
         const dw = maxW * sc
         const dh = dw * (img.naturalHeight / img.naturalWidth)
         const dx = W / 2 - dw / 2
-        const dy = H * 0.16
+        const baseY = H * 0.14
+        const dy = baseY + bob
+
+        // Pulsing glow behind logo
+        const glowR = dw * 0.7
+        const glowAlpha = 0.12 + Math.sin(t * 2.4) * 0.10
+        const gl = ctx.createRadialGradient(W / 2, dy + dh / 2, 0, W / 2, dy + dh / 2, glowR)
+        gl.addColorStop(0, `rgba(0,200,255,${glowAlpha})`)
+        gl.addColorStop(0.5, `rgba(0,120,200,${glowAlpha * 0.4})`)
+        gl.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = gl
+        ctx.fillRect(W / 2 - glowR, dy + dh / 2 - glowR, glowR * 2, glowR * 2)
 
         ctx.save()
         ctx.globalAlpha = logoAlpha
@@ -116,25 +131,26 @@ export default function IntroOverlay({ onDismiss }: Props) {
 
         // Sub-tagline below logo
         if (logoAlpha > 0.2) {
-          const subY = dy + dh + 22
-          const subSz = Math.max(8, Math.min(W * 0.015, 16))
-          ctx.globalAlpha = logoAlpha * 0.6
+          const subY = dy + dh + 16
+          const subSz = Math.max(8, Math.min(W * 0.014, 15))
+          const tagAlpha = logoAlpha * (0.45 + Math.sin(t * 1.6) * 0.15)
+          ctx.globalAlpha = tagAlpha
           ctx.textAlign = 'center'
           ctx.font = `${subSz}px 'Press Start 2P', monospace`
-          ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 4
+          ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 6
           ctx.fillStyle = '#00f5ff'
           ctx.fillText('AI FOOTBALL CHAMPIONSHIP', W / 2, subY)
-          ctx.fillStyle = 'rgba(0,245,255,0.5)'
+          ctx.fillStyle = 'rgba(0,245,255,0.55)'
           ctx.fillText('POWERED BY 0G DECENTRALIZED AI', W / 2, subY + subSz * 1.85)
           ctx.globalAlpha = 1
           ctx.shadowBlur = 0
         }
       } else {
-        // Fallback while image loads: simple text
+        // Fallback while image loads
         ctx.save()
-        ctx.globalAlpha = logoAlpha * 0.6
+        ctx.globalAlpha = Math.min(1, t / 0.8) * 0.6
         ctx.textAlign = 'center'
-        const sz = Math.min(W * 0.12, H * 0.14, 100)
+        const sz = Math.min(W * 0.14, H * 0.16, 120)
         ctx.font = `bold ${sz}px 'Press Start 2P', monospace`
         ctx.fillStyle = '#00f5ff'
         ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 30

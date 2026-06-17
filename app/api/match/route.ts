@@ -12,10 +12,11 @@ function getClient() {
     return new OpenAI({
       baseURL: process.env.ZG_AI_BASE_URL ?? 'https://api.0g.ai/v1',
       apiKey: process.env.ZG_AI_API_KEY,
+      timeout: 25_000,
     })
   }
   if (process.env.OPENAI_API_KEY) {
-    return new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+    return new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25_000 })
   }
   return null
 }
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
         { role: 'user', content: prompt },
       ],
       max_tokens: 500,
-      temperature: 0.95,
+      temperature: 0.75,
     })
 
     let narrative = res.choices[0]?.message?.content?.trim() ?? ''
