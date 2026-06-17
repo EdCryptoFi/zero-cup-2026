@@ -112,6 +112,19 @@ export default function OfflineLobbyPage() {
         </header>
 
         <main style={{ maxWidth: 1120, margin: '0 auto', padding: '22px 18px' }}>
+          {/* 0G Agent Registry banner */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, padding: '8px 14px', background: 'rgba(2,6,24,0.9)', border: '2px solid rgba(52,211,153,0.3)', borderRadius: 4 }}>
+            <span style={{ fontSize: 14 }}>⛓</span>
+            <div>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#34d399', letterSpacing: 1 }}>0G AGENT REGISTRY · DECENTRALIZED AI</div>
+              <div style={{ fontSize: 13, color: '#6b7fa0', marginTop: 2 }}>16 national AI agents · stats, replays and match logs stored on-chain · powered by 0G Storage + 0G AI</div>
+            </div>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 6, color: '#a78bfa', border: '1px solid rgba(167,139,250,0.3)', padding: '3px 6px' }}>⚡ 0G AI</div>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 6, color: '#34d399', border: '1px solid rgba(52,211,153,0.3)', padding: '3px 6px' }}>⛓ LIVE</div>
+            </div>
+          </div>
+
           {/* VS comparison panel */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 14, alignItems: 'stretch', marginBottom: 18 }}>
             {/* Home */}

@@ -13,6 +13,7 @@ import { recordMatchForAgents, MatchAward } from '@/lib/account'
 import { sound } from '@/lib/sound'
 import Confetti from '@/components/Confetti'
 import { shareResultCard } from '@/lib/result-card'
+import ZeroGFeed, { zgEmit } from '@/components/ZeroGFeed'
 
 const Pitch = dynamic(() => import('@/components/Match/PitchTopDown'), { ssr: false })
 
@@ -235,12 +236,18 @@ function MatchContent() {
 
   const fetchNarrative = useCallback(async (possession: MatchPossession, pA: Player, pB: Player) => {
     try {
+      zgEmit({ type: 'ai', status: 'pending', message: 'generating commentary...' })
       const res = await fetch('/api/match', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ possession, playerA: pA, playerB: pB }),
       })
-      return (await res.json()).narrative ?? '...'
-    } catch { return 'The crowd roars!' }
+      const narrative = (await res.json()).narrative ?? '...'
+      zgEmit({ type: 'ai', status: 'done', message: narrative.slice(0, 52) + (narrative.length > 52 ? '…' : '') })
+      return narrative
+    } catch {
+      zgEmit({ type: 'ai', status: 'error', message: 'commentary unavailable' })
+      return 'The crowd roars!'
+    }
   }, [])
 
   // Pausable, speed-scaled sleep
@@ -323,13 +330,21 @@ function MatchContent() {
     setPhase('end'); setMatchPhase('result')
 
     try {
+      zgEmit({ type: 'storage', status: 'pending', message: 'uploading agent log to 0G...' })
       const res = await fetch('/api/replay', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ result: { ...liveResult, aiNarratives: narratives } }),
       })
       const data = await res.json()
-      if (data?.rootHash) setOgHash(data.rootHash)
-    } catch { /* storage optional */ }
+      if (data?.rootHash) {
+        setOgHash(data.rootHash)
+        zgEmit({ type: 'storage', status: 'done', message: `agent log stored: ${data.rootHash.slice(0,10)}…` })
+      } else {
+        zgEmit({ type: 'storage', status: 'error', message: 'storage unavailable' })
+      }
+    } catch {
+      zgEmit({ type: 'storage', status: 'error', message: 'storage unavailable' })
+    }
   }, [result, playerA, playerB, teamA, teamB, tactic, ret, fetchNarrative, recordMatch, gameSleep])
 
   if (!playerA || !playerB || !teamA || !teamB) {
@@ -429,6 +444,7 @@ function MatchContent() {
         />
 
         <Confetti trigger={goalBursts} />
+        <ZeroGFeed />
 
         {/* ON THE BALL panel — top LEFT corner */}
         <AnimatePresence>
@@ -524,15 +540,25 @@ function MatchContent() {
               <div className="mb-4">
                 {ogHash ? (
                   <div className="leading-relaxed" title={ogHash}>
-                    <div className="pixel-text text-[7px] text-emerald-300/80">⛓ REPLAY STORED ON 0G</div>
-                    <div className="pixel-text text-[7px] text-white/30 mb-1.5">{ogHash.slice(0, 10)}…{ogHash.slice(-6)}</div>
-                    <button
-                      onClick={() => { try { navigator.clipboard.writeText(`${location.origin}/replay?hash=${ogHash}`); sound.ui() } catch {} }}
-                      className="pixel-text text-[7px] px-2 py-1 rounded"
-                      style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', color: '#6ee7b7' }}
-                    >
-                      📋 COPY REPLAY LINK
-                    </button>
+                    <div className="pixel-text text-[7px] text-emerald-300/80">⛓ AGENT LOG · ON-CHAIN</div>
+                    <div className="pixel-text text-[7px] text-white/30 mb-2">{ogHash.slice(0, 10)}…{ogHash.slice(-6)}</div>
+                    <div className="flex gap-1.5 justify-center flex-wrap">
+                      <button
+                        onClick={() => { try { navigator.clipboard.writeText(`${location.origin}/replay?hash=${ogHash}`); sound.ui() } catch {} }}
+                        className="pixel-text text-[6px] px-2 py-1 rounded"
+                        style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', color: '#6ee7b7' }}
+                      >
+                        📋 COPY LINK
+                      </button>
+                      <a
+                        href={`https://chainscan-galileo.0g.ai/tx/${ogHash}`}
+                        target="_blank" rel="noopener noreferrer"
+                        className="pixel-text text-[6px] px-2 py-1 rounded"
+                        style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.3)', color: '#a78bfa', textDecoration: 'none' }}
+                      >
+                        🔍 VERIFY ON 0G
+                      </a>
+                    </div>
                   </div>
                 ) : <div className="pixel-text text-[7px] text-white/20">SAVING REPLAY TO 0G…</div>}
               </div>
