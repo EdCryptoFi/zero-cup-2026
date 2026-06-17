@@ -31,10 +31,77 @@ function proj(px: number, pz: number, W: number, H: number) {
   return { x: sx, y: sy, sc }
 }
 
+// ── Deterministic hash for stable crowd colors (no per-frame flicker) ──
+function h2(x: number, y: number): number {
+  return Math.abs(Math.sin(x * 127.1 + y * 311.7) * 43758.5453) % 1
+}
+
+// ── Stadium stands + crowd ─────────────────────────────────────────
+function drawStadium(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  const hy = HY * H
+
+  // Night sky
+  const sky = ctx.createLinearGradient(0, 0, 0, hy)
+  sky.addColorStop(0, '#03060f')
+  sky.addColorStop(1, '#0a1428')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, W, hy)
+
+  // Stadium roof strip
+  ctx.fillStyle = '#12172b'
+  ctx.fillRect(0, 0, W, hy * 0.10)
+
+  // Floodlights — 2 cones from top corners
+  for (const lx of [W * 0.07, W * 0.93]) {
+    const lg = ctx.createRadialGradient(lx, 0, 0, lx, hy * 0.5, W * 0.38)
+    lg.addColorStop(0, 'rgba(255,245,200,0.28)')
+    lg.addColorStop(0.35, 'rgba(255,240,180,0.07)')
+    lg.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = lg
+    ctx.fillRect(0, 0, W, hy)
+  }
+
+  // Crowd tiers
+  const TIERS = 5
+  const palette = ['#e63946','#2196f3','#ff9800','#4caf50','#9c27b0','#ffffff','#ffeb3b','#00bcd4','#f44336','#3f51b5','#ff5722','#009688']
+  for (let tier = 0; tier < TIERS; tier++) {
+    const y0 = hy * (0.10 + tier / TIERS * 0.82)
+    const y1 = hy * (0.10 + (tier + 1) / TIERS * 0.82)
+    // Tier row background
+    ctx.fillStyle = `hsl(225,22%,${8 + tier * 3}%)`
+    ctx.fillRect(0, y0, W, y1 - y0)
+    // Two sub-rows of crowd dots
+    const dh = Math.max(2, (y1 - y0) * 0.46)
+    const dw = dh * 0.72
+    const sp = dw + 1.8
+    for (let row = 0; row < 2; row++) {
+      const dy = y0 + (y1 - y0) * (0.06 + row * 0.48)
+      const ox = row % 2 === 0 ? 0 : sp * 0.5
+      for (let xi = 0; xi * sp < W + sp; xi++) {
+        if (h2(xi + tier * 31, row + tier * 17) < 0.10) continue
+        const ci = Math.floor(h2(xi * 3 + tier * 2, row * 7 + tier * 13) * palette.length)
+        ctx.fillStyle = palette[ci]
+        ctx.fillRect(xi * sp + ox, dy, dw, dh)
+      }
+    }
+  }
+
+  // Ad boards at pitch edge
+  const bh = Math.max(4, hy * 0.055)
+  const boards = ['#e63946','#2196f3','#ff9800','#4caf50','#9c27b0','#e63946','#2196f3','#ff9800']
+  const bw = W / boards.length
+  boards.forEach((c, i) => {
+    ctx.fillStyle = c
+    ctx.fillRect(i * bw, hy - bh, bw - 1, bh)
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'
+    ctx.fillRect(i * bw + 4, hy - bh + 1, bw - 9, 1)
+  })
+}
+
 // ── Grass ──────────────────────────────────────────────────────────
 function drawGrass(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  // Deep dark background (outside pitch)
-  ctx.fillStyle = '#021006'
+  // Background outside pitch drawn by drawStadium — just fill sides
+  ctx.fillStyle = '#010d04'
   ctx.fillRect(0, 0, W, H)
 
   const hy = HY * H, by = BY * H
@@ -343,7 +410,8 @@ export default function PitchTopDown({
   const stateRef  = useRef({ ballX, frameA, frameB, phase, kind })
   const cacheRef  = useRef<Map<string, HTMLCanvasElement>>(new Map())
   const wanderRef = useRef<Wander[]>(
-    Array.from({ length: 8 }, () => ({
+    // 8 NPC slots + 1 referee
+    Array.from({ length: 9 }, () => ({
       dx: (Math.random() - 0.5) * 0.04,
       dz: (Math.random() - 0.5) * 0.04,
       vx: (Math.random() - 0.5) * 0.0004,
@@ -429,11 +497,14 @@ export default function PitchTopDown({
 
     }
 
+    const refColors: PlayerColors = { jersey: '#111111', shorts: '#111111', socks: '#111111', boots: '#FFD700', hair: '#1a0800' }
+
     function render(t: number) {
       const ctx = c.getContext('2d'); if (!ctx) return
       const W = c.width, H = c.height
       const { ballX: bx, frameA: fA, frameB: fB, phase: ph, kind: kd } = stateRef.current
 
+      drawStadium(ctx, W, H)
       drawGrass(ctx, W, H)
       drawLines(ctx, W, H)
       drawGoals(ctx, W, H, ph === 'goalB', ph === 'goalA')
@@ -441,8 +512,8 @@ export default function PitchTopDown({
       const slotsA = formation(true,  ph, bx)
       const slotsB = formation(false, ph, bx)
 
-      // Update NPC wander
-      for (let i = 0; i < 8; i++) updateWander(wanderRef.current[i])
+      // Update NPC + referee wander
+      for (let i = 0; i < 9; i++) updateWander(wanderRef.current[i])
 
       type D = { pz: number; fn: () => void }
       const draws: D[] = []
@@ -472,11 +543,55 @@ export default function PitchTopDown({
         draws.push({ pz, fn: () => drawSprite(ctx, W, H, col, fr, true, px, pz, isAg && agentBAtk, hasBall, teamB.primaryColor, t) })
       })
 
+      // ── Referee NPC (black kit, yellow boots, tracks play) ──────────
+      const rw = wanderRef.current[8]
+      const refPX = bx * 0.28 + rw.dx + Math.sin(t * 0.0009) * 0.06
+      const refPZ = 0.22 + rw.dz + Math.sin(t * 0.0007) * 0.04
+      const refFr = npcFrame(rw)
+      draws.push({ pz: refPZ, fn: () => drawSprite(ctx, W, H, refColors, refFr, bx < 0, refPX, refPZ, false, false, '#FFD700', t) })
+
       const bz = Math.sin(t * 0.0013) * 0.08 + 0.12
       draws.push({ pz: bz, fn: () => drawBallAt(ctx, W, H, bx, bz, t, kd) })
 
       draws.sort((a, b) => a.pz - b.pz)
       draws.forEach(d => d.fn())
+
+      // ── Shot / Goal visual effects ───────────────────────────────────
+      if (kd === 'shot' || ph === 'goalA' || ph === 'goalB') {
+        const goalSide = ph === 'goalA' ? -1 : ph === 'goalB' ? 1 : (bx > 0 ? 1 : -1)
+        const { x: gx, y: gy } = proj(goalSide, 0, W, H)
+        const pulse = 0.5 + 0.5 * Math.sin(t * 0.025)
+
+        // Radial glow at target goal
+        const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, W * 0.28)
+        const isGoal = ph === 'goalA' || ph === 'goalB'
+        glow.addColorStop(0, isGoal ? `rgba(255,215,0,${0.22 + pulse * 0.12})` : 'rgba(255,140,0,0.14)')
+        glow.addColorStop(0.5, isGoal ? `rgba(255,180,0,${0.07 + pulse * 0.05})` : 'rgba(255,100,0,0.04)')
+        glow.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = glow
+        ctx.fillRect(0, 0, W, H)
+
+        // Ball trail when shooting
+        if (kd === 'shot') {
+          const { x: bsx, y: bsy } = proj(bx, bz, W, H)
+          const trailLen = 5
+          for (let i = trailLen; i >= 1; i--) {
+            const tx = bsx + (gx - bsx) * (i / (trailLen * 4))
+            const ty = bsy + (gy - bsy) * (i / (trailLen * 4))
+            ctx.fillStyle = `rgba(255,255,255,${0.06 * (trailLen - i + 1)})`
+            ctx.beginPath(); ctx.arc(tx, ty, 5 * (1 - i / (trailLen + 1)), 0, Math.PI * 2); ctx.fill()
+          }
+        }
+
+        // Goal flash — screen edge pulse
+        if (isGoal) {
+          const edge = ctx.createRadialGradient(W/2, H/2, H * 0.3, W/2, H/2, W * 0.8)
+          edge.addColorStop(0, 'rgba(0,0,0,0)')
+          edge.addColorStop(1, `rgba(255,215,0,${0.18 * pulse})`)
+          ctx.fillStyle = edge
+          ctx.fillRect(0, 0, W, H)
+        }
+      }
 
       rafRef.current = requestAnimationFrame(render)
     }
