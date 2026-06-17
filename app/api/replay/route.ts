@@ -3,6 +3,8 @@ import { saveMatchResult, downloadFromStorage } from '@/lib/0g-storage'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { validateReplayRequest, validateStorageHash, ValidationError } from '@/lib/validate'
 
+export const maxDuration = 60  // 0G storage upload can take ~30s
+
 const MAX_BODY_BYTES = 256_000  // 256 KB max replay JSON
 
 // 🔒 SEGURANÇA: GET — download replay by hash, rate limited to prevent 0G indexer abuse

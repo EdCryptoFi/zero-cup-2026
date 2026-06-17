@@ -20,7 +20,7 @@ export async function uploadToStorage(data: unknown, label: string): Promise<str
     writeFileSync(tmpPath, JSON.stringify(data), 'utf-8')
 
     const rpc = process.env.ZG_STORAGE_RPC!
-    const indexerUrl = process.env.ZG_STORAGE_INDEXER ?? 'https://indexer-storage-testnet-standard.0g.ai'
+    const indexerUrl = process.env.ZG_STORAGE_INDEXER ?? 'https://indexer-storage-testnet-turbo.0g.ai'
     const provider = new ethers.JsonRpcProvider(rpc)
     const signer = new ethers.Wallet(process.env.ZG_PRIVATE_KEY!, provider)
 
@@ -55,7 +55,7 @@ export async function downloadFromStorage(rootHash: string): Promise<unknown | n
   const tmpPath = join(tmpdir(), `dl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`)
   try {
     const { Indexer } = await import('@0gfoundation/0g-storage-ts-sdk')
-    const indexerUrl = process.env.ZG_STORAGE_INDEXER ?? 'https://indexer-storage-testnet-standard.0g.ai'
+    const indexerUrl = process.env.ZG_STORAGE_INDEXER ?? 'https://indexer-storage-testnet-turbo.0g.ai'
     const indexer = new Indexer(indexerUrl)
 
     // download(rootHash, outputPath, withProof) — tolerate either return shape
