@@ -1,18 +1,17 @@
 'use client'
 import { useEffect, useRef, useCallback } from 'react'
-import { drawFootballPlayer, PlayerColors, CANVAS_W, CANVAS_H } from '@/lib/pixel-football'
 import { TEAMS } from '@/lib/players-data'
 import { sound } from '@/lib/sound'
 
 interface Props { onDismiss: () => void }
 
-// Double the array for a seamless scroll loop
 const SCROLL_FLAGS = [...TEAMS, ...TEAMS]
 
 export default function IntroOverlay({ onDismiss }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef = useRef(0)
   const audioStarted = useRef(false)
+  const logoImgRef = useRef<HTMLImageElement | null>(null)
 
   const dismiss = useCallback(() => {
     sound.stopIntro()
@@ -20,7 +19,6 @@ export default function IntroOverlay({ onDismiss }: Props) {
     onDismiss()
   }, [onDismiss])
 
-  // Start audio (requires user gesture on some browsers)
   function tryStartAudio() {
     if (audioStarted.current) return
     audioStarted.current = true
@@ -35,8 +33,12 @@ export default function IntroOverlay({ onDismiss }: Props) {
     if (!canvas) return
     const c = canvas
 
-    // Try to start audio immediately (may be blocked until gesture)
     tryStartAudio()
+
+    // Preload logo image
+    const logo = new window.Image()
+    logo.src = '/zerocup-logo.png'
+    logoImgRef.current = logo
 
     const resize = () => {
       c.width = window.innerWidth
@@ -45,27 +47,7 @@ export default function IntroOverlay({ onDismiss }: Props) {
     resize()
     window.addEventListener('resize', resize)
 
-    // Pre-render player sprites
-    const spriteCache = new Map<string, HTMLCanvasElement>()
-    function getSprite(colors: PlayerColors, frame: string, fl: boolean): HTMLCanvasElement {
-      const key = `${colors.jersey}|${frame}|${fl}`
-      if (!spriteCache.has(key)) {
-        const sc = document.createElement('canvas')
-        sc.width = CANVAS_W; sc.height = CANVAS_H
-        const sctx = sc.getContext('2d')
-        if (sctx) drawFootballPlayer(sctx, frame as never, colors, fl, false)
-        spriteCache.set(key, sc)
-      }
-      return spriteCache.get(key)!
-    }
-
-    // Pick two visually contrasting teams
-    const teamA = TEAMS.find(t => t.code === 'BRA') ?? TEAMS[0]   // yellow
-    const teamB = TEAMS.find(t => t.code === 'FRA') ?? TEAMS[2]   // blue
-    const colA: PlayerColors = { jersey: teamA.primaryColor, shorts: teamA.secondaryColor, socks: teamA.socksColor, boots: teamA.bootColor, hair: '#1A0A00' }
-    const colB: PlayerColors = { jersey: teamB.primaryColor, shorts: teamB.secondaryColor, socks: teamB.socksColor, boots: teamB.bootColor, hair: '#3e1a0c' }
-
-    // Stars — random but seeded by index so they don't re-generate
+    // Stars
     const stars = Array.from({ length: 140 }, (_, i) => ({
       x: ((i * 2654435761) >>> 0) / 0xFFFFFFFF,
       y: ((i * 1234567891) >>> 0) / 0xFFFFFFFF * 0.68,
@@ -81,11 +63,11 @@ export default function IntroOverlay({ onDismiss }: Props) {
       const ctx = c.getContext('2d')
       if (!ctx) { rafRef.current = requestAnimationFrame(render); return }
 
-      // ── Background ───────────────────────────────────────────────
+      // Background
       ctx.fillStyle = '#000d1f'
       ctx.fillRect(0, 0, W, H)
 
-      // ── Stars ────────────────────────────────────────────────────
+      // Stars
       for (const s of stars) {
         const twinkle = 0.3 + 0.7 * Math.abs(Math.sin(t * 1.3 + s.phase))
         ctx.fillStyle = `rgba(180,220,255,${(twinkle * 0.65).toFixed(2)})`
@@ -94,76 +76,73 @@ export default function IntroOverlay({ onDismiss }: Props) {
         ctx.fill()
       }
 
-      // ── Scanlines ────────────────────────────────────────────────
+      // Scanlines
       ctx.fillStyle = 'rgba(0,0,0,0.13)'
       for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2)
 
-      // ── CRT vignette ─────────────────────────────────────────────
+      // CRT vignette
       const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.84)
       vg.addColorStop(0, 'rgba(0,0,0,0)')
       vg.addColorStop(1, 'rgba(0,0,0,0.58)')
       ctx.fillStyle = vg
       ctx.fillRect(0, 0, W, H)
 
-      // ── Top / bottom accent lines ────────────────────────────────
+      // Accent lines
       ctx.strokeStyle = 'rgba(0,200,255,0.22)'
       ctx.lineWidth = 1
       ctx.beginPath(); ctx.moveTo(0, H * 0.088); ctx.lineTo(W, H * 0.088); ctx.stroke()
       ctx.beginPath(); ctx.moveTo(0, H * 0.875); ctx.lineTo(W, H * 0.875); ctx.stroke()
 
-      // ── ZERO CUP 2026 title ──────────────────────────────────────
+      // PNG Logo animation
       const logoAlpha = Math.min(1, t / 1.1)
-      ctx.save()
-      ctx.globalAlpha = logoAlpha
-      ctx.textAlign = 'center'
+      const img = logoImgRef.current
 
-      const pulse = 1 + Math.sin(t * 2.6) * 0.004
-      ctx.translate(W / 2, H * 0.36)
-      ctx.scale(pulse, pulse)
+      if (img && img.complete && img.naturalWidth > 0) {
+        const scaleIn = Math.min(1, t / 0.9)
+        const pulse = 1 + (t > 1.1 ? Math.sin(t * 2.6) * 0.008 : 0)
+        const sc = (0.6 + 0.4 * scaleIn) * pulse
 
-      // "ZERO" — bigger
-      const zSz = Math.min(W * 0.165, H * 0.19, 160)
-      ctx.font = `bold ${zSz}px 'Press Start 2P', monospace`
-      ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 40 + Math.sin(t * 2) * 14
-      ctx.fillStyle = '#00f5ff'
-      ctx.fillText('ZERO', 0, 0)
+        const maxW = Math.min(W * 0.44, H * 0.48, 360)
+        const dw = maxW * sc
+        const dh = dw * (img.naturalHeight / img.naturalWidth)
+        const dx = W / 2 - dw / 2
+        const dy = H * 0.16
 
-      // "CUP" — bigger
-      const cSz = Math.min(W * 0.138, H * 0.16, 132)
-      ctx.font = `bold ${cSz}px 'Press Start 2P', monospace`
-      ctx.shadowColor = '#FFD700'; ctx.shadowBlur = 30 + Math.sin(t * 2 + 1.2) * 10
-      ctx.fillStyle = '#FFD700'
-      ctx.fillText('CUP', 0, cSz * 1.22)
+        ctx.save()
+        ctx.globalAlpha = logoAlpha
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(img, dx, dy, dw, dh)
+        ctx.restore()
 
-      // "2026"
-      const ySz = Math.min(W * 0.06, H * 0.065, 58)
-      ctx.font = `bold ${ySz}px 'Press Start 2P', monospace`
-      ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 8
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.fillText('2026', 0, cSz * 1.22 + ySz * 1.55)
-
-      ctx.restore()
-
-      // ── Sub-tagline ──────────────────────────────────────────────
-      if (logoAlpha > 0.2) {
-        const subY = H * 0.36 + Math.min(W * 0.138, H * 0.16, 132) * 1.22
-                    + Math.min(W * 0.06, H * 0.065, 58) * 1.55 + 32
-        const subSz = Math.max(9, Math.min(W * 0.016, 18))
-        ctx.globalAlpha = logoAlpha * 0.55
+        // Sub-tagline below logo
+        if (logoAlpha > 0.2) {
+          const subY = dy + dh + 22
+          const subSz = Math.max(8, Math.min(W * 0.015, 16))
+          ctx.globalAlpha = logoAlpha * 0.6
+          ctx.textAlign = 'center'
+          ctx.font = `${subSz}px 'Press Start 2P', monospace`
+          ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 4
+          ctx.fillStyle = '#00f5ff'
+          ctx.fillText('AI FOOTBALL CHAMPIONSHIP', W / 2, subY)
+          ctx.fillStyle = 'rgba(0,245,255,0.5)'
+          ctx.fillText('POWERED BY 0G DECENTRALIZED AI', W / 2, subY + subSz * 1.85)
+          ctx.globalAlpha = 1
+          ctx.shadowBlur = 0
+        }
+      } else {
+        // Fallback while image loads: simple text
+        ctx.save()
+        ctx.globalAlpha = logoAlpha * 0.6
         ctx.textAlign = 'center'
-        ctx.font = `${subSz}px 'Press Start 2P', monospace`
-        ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 4
+        const sz = Math.min(W * 0.12, H * 0.14, 100)
+        ctx.font = `bold ${sz}px 'Press Start 2P', monospace`
         ctx.fillStyle = '#00f5ff'
-        ctx.fillText('AI FOOTBALL CHAMPIONSHIP', W / 2, subY)
-        ctx.fillStyle = 'rgba(0,245,255,0.5)'
-        ctx.fillText('POWERED BY 0G DECENTRALIZED AI', W / 2, subY + subSz * 1.85)
-        ctx.globalAlpha = 1
-        ctx.shadowBlur = 0
+        ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 30
+        ctx.fillText('ZERO CUP', W / 2, H * 0.42)
+        ctx.restore()
       }
 
-      // players removed — logo-only intro
-
-      // ── Scrolling flag strip ─────────────────────────────────────
+      // Scrolling flag strip
       const stripH = Math.min(H * 0.085, 68)
       const stripY = H * 0.875
       ctx.fillStyle = 'rgba(0,8,24,0.92)'
@@ -198,7 +177,7 @@ export default function IntroOverlay({ onDismiss }: Props) {
       }
       ctx.restore()
 
-      // ── PRESS START (blinking, after 1.5s) ───────────────────────
+      // PRESS START (blinking)
       if (t > 1.5) {
         const blink = Math.floor(t * 1.5) % 2 === 0
         if (blink) {
@@ -213,7 +192,7 @@ export default function IntroOverlay({ onDismiss }: Props) {
         }
       }
 
-      // ── Bottom disclaimer ────────────────────────────────────────
+      // Bottom disclaimer
       ctx.font = `bold ${Math.max(7, Math.min(W * 0.01, 11))}px monospace`
       ctx.textAlign = 'center'
       ctx.fillStyle = 'rgba(0,200,255,0.18)'

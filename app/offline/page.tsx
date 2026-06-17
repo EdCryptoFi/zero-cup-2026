@@ -95,10 +95,10 @@ export default function OfflineLobbyPage() {
       <div className="zc-page zc-crt">
         <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 9001, opacity: .5, backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E\")" }} />
 
-        <header className="snes-header" style={{ position: 'sticky', top: 0, zIndex: 100, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px' }}>
+        <header className="snes-header" style={{ position: 'sticky', top: 0, zIndex: 100, display: 'flex', alignItems: 'center', gap: 14, padding: '16px 24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }} onClick={() => router.push('/')}>
-            <div style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', background: 'linear-gradient(#39ff95,#0fae5c)', border: '3px solid #04210f', boxShadow: 'inset 2px 2px 0 #b6ffd6, inset -2px -2px 0 #067a3e', fontSize: 16 }}>⚽</div>
-            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 13, color: '#2dff8a', textShadow: '2px 2px 0 #04210f', letterSpacing: 1 }}>ZERO CUP</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/zerocup-logo.png" alt="Zero Cup" style={{ height: 44, width: 'auto', imageRendering: 'pixelated' }} />
           </div>
           <button onClick={() => router.push('/')} className="snes-btn-sec" style={{ fontSize: 8, padding: '8px 10px' }}>◄ BACK</button>
           <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: '#ffd23d', textShadow: '2px 2px 0 #5a3a00', letterSpacing: 1 }}>QUICK PLAY</span>
@@ -126,7 +126,7 @@ export default function OfflineLobbyPage() {
           </div>
 
           {/* VS comparison panel */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 14, alignItems: 'stretch', marginBottom: 18 }}>
+          <div className="zc-grid-vs" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 14, alignItems: 'stretch', marginBottom: 18 }}>
             {/* Home */}
             <div style={{ padding: 16, background: 'linear-gradient(#0f3322,#0c2218)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #1f6b42, inset -3px -3px 0 #060a14' }}>
               <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#2dff8a', marginBottom: 10 }}>HOME</div>
@@ -181,7 +181,7 @@ export default function OfflineLobbyPage() {
 
           {/* Home squad picker */}
           <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#2dff8a', margin: '8px 0 10px' }}>SELECT HOME SQUAD</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 8, marginBottom: 18 }}>
+          <div className="zc-grid-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 8, marginBottom: 18 }}>
             {TEAMS.map(t => (
               <div key={t.code} onClick={() => { setTeamA(t); setPlayerA(t.players[0]) }}
                 style={{ cursor: 'pointer', padding: '8px 4px', textAlign: 'center', background: t.code === selA.code ? '#0f3a24' : '#0c1426', border: `3px solid ${t.code === selA.code ? '#2dff8a' : '#1c2a4c'}`, boxShadow: 'inset 1px 1px 0 rgba(255,255,255,.08)' }}>
@@ -193,7 +193,7 @@ export default function OfflineLobbyPage() {
 
           {/* Away squad picker */}
           <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#ff8da0', margin: '0 0 10px' }}>SELECT AWAY SQUAD</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 8 }}>
+          <div className="zc-grid-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 8 }}>
             {TEAMS.map(t => (
               <div key={t.code} onClick={() => { setTeamB(t); setPlayerB(t.players[0]) }}
                 style={{ cursor: 'pointer', padding: '8px 4px', textAlign: 'center', background: t.code === selB.code ? '#3a0f1a' : '#0c1426', border: `3px solid ${t.code === selB.code ? '#ff8da0' : '#1c2a4c'}`, boxShadow: 'inset 1px 1px 0 rgba(255,255,255,.08)' }}>

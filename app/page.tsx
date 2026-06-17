@@ -37,11 +37,10 @@ export default function HomePage() {
         <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 9001, opacity: .5, backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E\")" }} />
 
         {/* SNES sticky header */}
-        <header className="snes-header" style={{ position: 'sticky', top: 0, zIndex: 100, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px' }}>
+        <header className="snes-header" style={{ position: 'sticky', top: 0, zIndex: 100, display: 'flex', alignItems: 'center', gap: 14, padding: '16px 24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }} onClick={() => router.push('/')}>
-            <div style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', background: 'linear-gradient(#39ff95,#0fae5c)', border: '3px solid #04210f', boxShadow: 'inset 2px 2px 0 #b6ffd6, inset -2px -2px 0 #067a3e', fontSize: 16 }}>⚽</div>
-            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 13, color: '#2dff8a', textShadow: '2px 2px 0 #04210f', letterSpacing: 1 }}>ZERO CUP</span>
-            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 7, color: '#6f7da0', border: '2px solid #2f4068', padding: '3px 5px', letterSpacing: 1 }}>2026</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/zerocup-logo.png" alt="Zero Cup" style={{ height: 44, width: 'auto', imageRendering: 'pixelated' }} />
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
             <button onClick={() => router.push('/dashboard')} className="snes-btn-sec" style={{ fontSize: 8, padding: '8px 9px' }}>MY STATS</button>
@@ -52,17 +51,18 @@ export default function HomePage() {
           </div>
         </header>
 
-        <main style={{ maxWidth: 1120, margin: '0 auto', padding: '22px 18px' }}>
+        <main className="zc-main" style={{ maxWidth: 1120, margin: '0 auto', padding: '22px 18px' }}>
           {/* Hero */}
           <section style={{ textAlign: 'center', padding: '26px 0 8px' }}>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 8, color: '#6f7da0', letterSpacing: 3, marginBottom: 18 }}>WORLD CUP 2026 · AI TOURNAMENT</div>
-            <h1 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 64, lineHeight: .95, margin: 0, color: '#2dff8a', animation: 'zc-glow 2.6s ease-in-out infinite', letterSpacing: 2 }}>ZERO<br />CUP</h1>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/zerocup-logo.png" alt="Zero Cup" style={{ width: 'min(340px, 72vw)', height: 'auto', imageRendering: 'pixelated', filter: 'drop-shadow(0 0 18px rgba(45,255,138,0.35))' }} />
             <p style={{ maxWidth: 620, margin: '22px auto 6px', fontSize: 22, lineHeight: 1.35, color: '#aebbd6' }}>16 nations. AI agents with real stats and signature moves. Every shot is a live probability — watch the drive, sweat the chance, lift the cup.</p>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 9, color: '#ffd23d', animation: 'zc-blink 1.2s steps(1) infinite', marginTop: 14 }}>▶ PRESS START</div>
           </section>
 
           {/* Main 2-col cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 24 }}>
+          <div className="zc-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 24 }}>
             <div onClick={() => router.push('/live')} style={{ cursor: 'pointer', position: 'relative', padding: 22, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14, 0 6px 0 #04130a, 0 10px 22px rgba(0,0,0,.5)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <span style={{ width: 9, height: 9, background: '#ff3b5c', boxShadow: '0 0 8px #ff3b5c', animation: 'snes-livedot 1s steps(1) infinite', display: 'inline-block' }} />
@@ -87,7 +87,7 @@ export default function HomePage() {
           </div>
 
           {/* Secondary 3-col */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginTop: 16 }}>
+          <div className="zc-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginTop: 16 }}>
             <div onClick={() => router.push('/rooms')} style={{ cursor: 'pointer', padding: 18, background: 'linear-gradient(#13233f,#0d1830)', border: '4px solid #060a14', boxShadow: 'inset 3px 3px 0 #2f4068, inset -3px -3px 0 #060a14, 0 6px 0 #04130a' }}>
               <div style={{ fontSize: 22, marginBottom: 8 }}>🚪</div>
               <h4 style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 11, color: '#fff', margin: '0 0 8px' }}>ONLINE ROOMS</h4>
@@ -109,7 +109,7 @@ export default function HomePage() {
           </div>
 
           {/* Feature strip */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 22 }}>
+          <div className="zc-grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 22 }}>
             {[
               { icon: '🧠', label: '0G COMPUTE', sub: 'Live AI commentary' },
               { icon: '⛓', label: '0G STORAGE', sub: 'Replays on-chain' },

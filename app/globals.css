@@ -254,6 +254,19 @@ html, body {
 .zc-ball { animation: zc-ball 6s ease-in-out infinite; }
 .zc-xg { animation: zc-xg 1.3s steps(2) infinite; }
 
+/* ── Mobile responsive ── */
+@media (max-width: 640px) {
+  .zc-grid-2 { grid-template-columns: 1fr !important; }
+  .zc-grid-3 { grid-template-columns: 1fr !important; }
+  .zc-grid-vs { grid-template-columns: 1fr !important; }
+  .zc-grid-8 { grid-template-columns: repeat(4, 1fr) !important; }
+  .zc-grid-2 > *, .zc-grid-vs > * { min-width: 0; }
+  .snes-header { flex-wrap: wrap; gap: 8px !important; }
+  .snes-header img { height: 36px !important; }
+  .zc-hide-mobile { display: none !important; }
+  .zc-main { padding: 14px 10px !important; }
+}
+
 /* ── ZC page wrapper ── */
 .zc-page {
   position: relative;
