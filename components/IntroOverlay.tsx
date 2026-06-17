@@ -118,29 +118,29 @@ export default function IntroOverlay({ onDismiss }: Props) {
       ctx.textAlign = 'center'
 
       const pulse = 1 + Math.sin(t * 2.6) * 0.004
-      ctx.translate(W / 2, H * 0.29)
+      ctx.translate(W / 2, H * 0.36)
       ctx.scale(pulse, pulse)
 
-      // "ZERO"
-      const zSz = Math.min(W * 0.115, H * 0.13, 110)
+      // "ZERO" — bigger
+      const zSz = Math.min(W * 0.165, H * 0.19, 160)
       ctx.font = `bold ${zSz}px 'Press Start 2P', monospace`
-      ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 30 + Math.sin(t * 2) * 10
+      ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 40 + Math.sin(t * 2) * 14
       ctx.fillStyle = '#00f5ff'
       ctx.fillText('ZERO', 0, 0)
 
-      // "CUP"
-      const cSz = Math.min(W * 0.095, H * 0.11, 90)
+      // "CUP" — bigger
+      const cSz = Math.min(W * 0.138, H * 0.16, 132)
       ctx.font = `bold ${cSz}px 'Press Start 2P', monospace`
-      ctx.shadowColor = '#FFD700'; ctx.shadowBlur = 22 + Math.sin(t * 2 + 1.2) * 8
+      ctx.shadowColor = '#FFD700'; ctx.shadowBlur = 30 + Math.sin(t * 2 + 1.2) * 10
       ctx.fillStyle = '#FFD700'
       ctx.fillText('CUP', 0, cSz * 1.22)
 
       // "2026"
-      const ySz = Math.min(W * 0.055, H * 0.06, 52)
+      const ySz = Math.min(W * 0.06, H * 0.065, 58)
       ctx.font = `bold ${ySz}px 'Press Start 2P', monospace`
       ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 8
-      ctx.fillStyle = 'rgba(255,255,255,0.8)'
-      ctx.fillText('2026', 0, cSz * 1.22 + ySz * 1.45)
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'
+      ctx.fillText('2026', 0, cSz * 1.22 + ySz * 1.55)
 
       ctx.restore()
 
@@ -161,73 +161,7 @@ export default function IntroOverlay({ onDismiss }: Props) {
         ctx.shadowBlur = 0
       }
 
-      // ── Animated players (fade in after 0.7s) ───────────────────
-      if (t > 0.7) {
-        const pAlpha = Math.min(1, (t - 0.7) / 0.6)
-        ctx.globalAlpha = pAlpha
-
-        const fps = 7
-        const fi = Math.floor(t * fps) % 2
-        const runA = fi === 0 ? 'run0' : 'run1'
-        const runB = fi === 0 ? 'run1' : 'run0'
-
-        const pScale = Math.min(H * 0.0038, 2.4)
-        const pW = CANVAS_W * pScale
-        const pH = CANVAS_H * pScale
-        const pyBase = H * 0.76
-
-        // Player A — left side
-        const axC = W * 0.21
-        ctx.fillStyle = teamA.primaryColor + '20'
-        ctx.beginPath()
-        ctx.ellipse(axC, pyBase - pH * 0.15, pW * 0.9, pH * 0.18, 0, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.imageSmoothingEnabled = true
-        ctx.imageSmoothingQuality = 'high'
-        ctx.drawImage(getSprite(colA, runA, false), axC - pW / 2, pyBase - pH, pW, pH)
-
-        // Flag + country label above A
-        const fSzA = Math.round(pH * 0.24)
-        ctx.font = `${fSzA}px serif`
-        ctx.textAlign = 'center'
-        ctx.fillText(teamA.flag, axC, pyBase - pH - fSzA * 0.2)
-        const lbSz = Math.max(8, Math.min(pW * 0.3, 13))
-        ctx.font = `bold ${lbSz}px 'Press Start 2P', monospace`
-        ctx.fillStyle = '#00f5ff'
-        ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 6
-        ctx.fillText(teamA.code, axC, pyBase - pH - fSzA * 0.2 - fSzA - 4)
-        ctx.shadowBlur = 0
-
-        // Player B — right side
-        const bxC = W * 0.79
-        ctx.fillStyle = teamB.primaryColor + '20'
-        ctx.beginPath()
-        ctx.ellipse(bxC, pyBase - pH * 0.15, pW * 0.9, pH * 0.18, 0, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.drawImage(getSprite(colB, runB, true), bxC - pW / 2, pyBase - pH, pW, pH)
-
-        // Flag + country label above B
-        const fSzB = Math.round(pH * 0.24)
-        ctx.font = `${fSzB}px serif`
-        ctx.fillText(teamB.flag, bxC, pyBase - pH - fSzB * 0.2)
-        ctx.font = `bold ${lbSz}px 'Press Start 2P', monospace`
-        ctx.fillStyle = '#FFD700'
-        ctx.shadowColor = '#FFD700'; ctx.shadowBlur = 6
-        ctx.fillText(teamB.code, bxC, pyBase - pH - fSzB * 0.2 - fSzB - 4)
-        ctx.shadowBlur = 0
-
-        // VS in center
-        const vsSz = Math.min(W * 0.042, H * 0.048, 44)
-        ctx.font = `bold ${vsSz}px 'Press Start 2P', monospace`
-        ctx.fillStyle = '#FFD700'
-        ctx.shadowColor = '#FFD700'
-        ctx.shadowBlur = 18 + Math.sin(t * 4) * 8
-        ctx.textAlign = 'center'
-        ctx.fillText('VS', W / 2, pyBase - pH * 0.45)
-        ctx.shadowBlur = 0
-
-        ctx.globalAlpha = 1
-      }
+      // players removed — logo-only intro
 
       // ── Scrolling flag strip ─────────────────────────────────────
       const stripH = Math.min(H * 0.085, 68)

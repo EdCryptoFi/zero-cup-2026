@@ -141,13 +141,13 @@ export function drawFootballPlayer(
   // Eyebrows
   f(ctx, 3, 3, '#3a1e08', 3, 1)
   f(ctx, 8, 3, '#3a1e08', 3, 1)
-  // Eyes (left + right)
-  f(ctx, 3, 4, '#0f0f20', 3, 2)    // eye socket L
-  f(ctx, 8, 4, '#0f0f20', 3, 2)    // eye socket R
-  f(ctx, 3, 4, '#dde0ff', 2, 1)    // white L
-  f(ctx, 8, 4, '#dde0ff', 2, 1)    // white R
+  // Eyes (left + right) — compact ISS size
+  f(ctx, 3, 4, '#0f0f20', 2, 1)    // eye L
+  f(ctx, 9, 4, '#0f0f20', 2, 1)    // eye R
+  f(ctx, 3, 4, '#dde0ff', 1, 1)    // white L
+  f(ctx, 9, 4, '#dde0ff', 1, 1)    // white R
   f(ctx, 4, 4, '#111', 1, 1)       // pupil L
-  f(ctx, 9, 4, '#111', 1, 1)       // pupil R
+  f(ctx, 10, 4, '#111', 1, 1)      // pupil R
   // Nose
   f(ctx, 6, 5, skD, 2, 1)
   // Mouth

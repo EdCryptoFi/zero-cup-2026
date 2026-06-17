@@ -17,10 +17,10 @@ interface Props {
 }
 
 // ── Perspective: moderate foreshortening, closer to ISS style ───────
-const HY  = 0.05   // far edge Y (fraction of canvas height)
-const BY  = 0.95   // near edge Y
-const FHW = 0.36   // far half-width — wider far end = less extreme perspective
-const NHW = 0.53   // near half-width
+const HY  = 0.13   // far edge Y — pushed down 20% for zoomed-out look
+const BY  = 0.88   // near edge Y — pulled up 20%
+const FHW = 0.29   // far half-width — 20% narrower
+const NHW = 0.43   // near half-width — 20% narrower
 
 function proj(px: number, pz: number, W: number, H: number) {
   const t  = (pz + 1) * 0.5
