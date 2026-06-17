@@ -540,7 +540,7 @@ export default function PitchTopDown({
         const fr = isAg ? fB : (w ? npcFrame(w) : 'idle')
         const hasBall = isAg && agentBAtk
         const col = isAg ? { ...colB } : npcColors(colB, i)
-        draws.push({ pz, fn: () => drawSprite(ctx, W, H, col, fr, true, px, pz, isAg && agentBAtk, hasBall, teamB.primaryColor, t) })
+        draws.push({ pz, fn: () => drawSprite(ctx, W, H, col, fr, false, px, pz, isAg && agentBAtk, hasBall, teamB.primaryColor, t) })
       })
 
       // ── Referee NPC (black kit, yellow boots, tracks play) ──────────

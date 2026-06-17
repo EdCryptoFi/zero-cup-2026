@@ -146,8 +146,8 @@ export default function IntroOverlay({ onDismiss }: Props) {
 
       // ── Sub-tagline ──────────────────────────────────────────────
       if (logoAlpha > 0.2) {
-        const subY = H * 0.29 + Math.min(W * 0.095, H * 0.11, 90) * 1.22
-                    + Math.min(W * 0.055, H * 0.06, 52) * 1.45 + 26
+        const subY = H * 0.36 + Math.min(W * 0.138, H * 0.16, 132) * 1.22
+                    + Math.min(W * 0.06, H * 0.065, 58) * 1.55 + 32
         const subSz = Math.max(9, Math.min(W * 0.016, 18))
         ctx.globalAlpha = logoAlpha * 0.55
         ctx.textAlign = 'center'

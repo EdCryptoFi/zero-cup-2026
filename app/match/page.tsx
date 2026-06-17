@@ -325,7 +325,7 @@ function MatchContent() {
     try {
       const res = await fetch('/api/replay', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ result: liveResult }),
+        body: JSON.stringify({ result: { ...liveResult, aiNarratives: narratives } }),
       })
       const data = await res.json()
       if (data?.rootHash) setOgHash(data.rootHash)
@@ -478,7 +478,50 @@ function MatchContent() {
                 </motion.div>
               )}
 
-              <div className="mb-5">
+              {/* ── Match Report (for judges + on-chain log) ── */}
+              {result && (() => {
+                const goals = result.possessions.filter(p => p.scored)
+                const topNarr = Object.values(narratives).filter(Boolean).slice(0, 3)
+                const shots = result.possessions.filter(p => p.plays.some(pl => pl.label.toLowerCase().includes('shot') || pl.label.toLowerCase().includes('goal'))).length
+                const possA = result.possessions.filter(p => p.attackerId === playerA.id).length
+                const possTotal = result.possessions.length
+                return (
+                  <details className="mb-4 text-left" style={{ background: 'rgba(0,15,40,0.7)', border: '1px solid #1b3066', borderRadius: 4, padding: '8px 10px' }}>
+                    <summary className="pixel-text text-[7px] text-arena-cyan cursor-pointer select-none">📋 MATCH REPORT</summary>
+                    <div className="mt-3 space-y-2">
+                      <div className="pixel-text text-[6px] text-white/40">
+                        {playerA.shortName} {result.scoreA} — {result.scoreB} {playerB.shortName} · {possTotal} POSSESSIONS · {shots} SHOTS
+                      </div>
+                      <div className="pixel-text text-[6px] text-white/30">
+                        POSSESSION: {playerA.shortName} {Math.round(possA/possTotal*100)}% / {playerB.shortName} {Math.round((1-possA/possTotal)*100)}%
+                      </div>
+                      {goals.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="pixel-text text-[6px] text-arena-gold">GOALS</div>
+                          {goals.map((p, i) => {
+                            const scorer = p.attackerId === playerA.id ? playerA : playerB
+                            const min = Math.round(((result.possessions.indexOf(p)+1)/possTotal)*90)
+                            return <div key={i} className="pixel-text text-[6px] text-emerald-300">⚽ {min}&apos; {scorer.shortName} ({scorer.teamCode})</div>
+                          })}
+                        </div>
+                      )}
+                      {topNarr.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="pixel-text text-[6px] text-arena-cyan">🤖 0G AI HIGHLIGHTS</div>
+                          {topNarr.map((n, i) => (
+                            <div key={i} className="text-[10px] text-white/45 italic leading-tight">&ldquo;{n}&rdquo;</div>
+                          ))}
+                        </div>
+                      )}
+                      {ogHash && (
+                        <div className="pixel-text text-[6px] text-emerald-400/70">⛓ ON-CHAIN: {ogHash.slice(0,14)}…</div>
+                      )}
+                    </div>
+                  </details>
+                )
+              })()}
+
+              <div className="mb-4">
                 {ogHash ? (
                   <div className="leading-relaxed" title={ogHash}>
                     <div className="pixel-text text-[7px] text-emerald-300/80">⛓ REPLAY STORED ON 0G</div>
