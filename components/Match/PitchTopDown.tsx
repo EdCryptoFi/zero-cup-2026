@@ -16,33 +16,34 @@ interface Props {
   kind?: string
 }
 
-// ── Improved perspective: more dramatic foreshortening ──────────────
-const HY  = 0.08   // far edge Y (fraction of canvas height)
-const BY  = 0.96   // near edge Y
-const FHW = 0.24   // far half-width — narrower = more perspective depth
-const NHW = 0.50   // near half-width
+// ── Perspective: moderate foreshortening, closer to ISS style ───────
+const HY  = 0.05   // far edge Y (fraction of canvas height)
+const BY  = 0.95   // near edge Y
+const FHW = 0.36   // far half-width — wider far end = less extreme perspective
+const NHW = 0.53   // near half-width
 
 function proj(px: number, pz: number, W: number, H: number) {
   const t  = (pz + 1) * 0.5
   const sy = (HY + t * (BY - HY)) * H
   const hw = (FHW + t * (NHW - FHW)) * W
   const sx = W * 0.5 + px * hw
-  const sc = 0.55 + t * 0.72   // scale: 0.55 far → 1.27 near
+  const sc = 0.62 + t * 0.54   // scale: 0.62 far → 1.16 near (gentler zoom)
   return { x: sx, y: sy, sc }
 }
 
 // ── Grass ──────────────────────────────────────────────────────────
 function drawGrass(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  ctx.fillStyle = '#04100a'
+  // Deep dark background (outside pitch)
+  ctx.fillStyle = '#021006'
   ctx.fillRect(0, 0, W, H)
 
   const hy = HY * H, by = BY * H
   const lf = W * (0.5 - FHW), rf = W * (0.5 + FHW)
   const ln = W * (0.5 - NHW), rn = W * (0.5 + NHW)
 
-  // Alternating stripes
-  const gc = ['#2e8a1c', '#267716']
-  const N = 14
+  // Alternating stripes — vivid ISS-style green
+  const gc = ['#329424', '#267a19']
+  const N = 16
   for (let s = 0; s < N; s++) {
     const x0 = s / N, x1 = (s + 1) / N
     ctx.fillStyle = gc[s % 2]
@@ -55,22 +56,33 @@ function drawGrass(ctx: CanvasRenderingContext2D, W: number, H: number) {
     ctx.fill()
   }
 
-  // Depth gradient (darker at far end)
+  // Sharp stripe borders for crisp ISS look
+  ctx.strokeStyle = 'rgba(0,0,0,0.12)'
+  ctx.lineWidth = 1
+  for (let s = 0; s <= N; s++) {
+    const x0 = s / N
+    const fx = lf + x0 * (rf - lf)
+    const nx = ln + x0 * (rn - ln)
+    ctx.beginPath(); ctx.moveTo(fx, hy); ctx.lineTo(nx, by); ctx.stroke()
+  }
+
+  // Depth gradient (darker at far end, lighter at near)
   const vg = ctx.createLinearGradient(0, hy, 0, by)
-  vg.addColorStop(0, 'rgba(0,0,0,0.42)')
-  vg.addColorStop(0.35, 'rgba(0,0,0,0.08)')
-  vg.addColorStop(1, 'rgba(0,0,0,0)')
+  vg.addColorStop(0,    'rgba(0,0,0,0.38)')
+  vg.addColorStop(0.25, 'rgba(0,0,0,0.10)')
+  vg.addColorStop(0.7,  'rgba(0,0,0,0)')
+  vg.addColorStop(1,    'rgba(0,20,0,0.06)')
   ctx.fillStyle = vg
   ctx.beginPath()
-  ctx.moveTo(lf, hy); ctx.lineTo(rf, hy); ctx.lineTo(rn, by); ctx.lineTo(ln, by); ctx.closePath()
-  ctx.fill()
+  ctx.moveTo(lf, hy); ctx.lineTo(rf, hy); ctx.lineTo(rn, by); ctx.lineTo(ln, by)
+  ctx.closePath(); ctx.fill()
 
-  // Side vignette
+  // Side vignette (darker edges)
   const eg = ctx.createLinearGradient(0, 0, W, 0)
-  eg.addColorStop(0,    'rgba(0,0,0,0.45)')
-  eg.addColorStop(0.10, 'rgba(0,0,0,0)')
-  eg.addColorStop(0.90, 'rgba(0,0,0,0)')
-  eg.addColorStop(1,    'rgba(0,0,0,0.45)')
+  eg.addColorStop(0,    'rgba(0,0,0,0.50)')
+  eg.addColorStop(0.08, 'rgba(0,0,0,0)')
+  eg.addColorStop(0.92, 'rgba(0,0,0,0)')
+  eg.addColorStop(1,    'rgba(0,0,0,0.50)')
   ctx.fillStyle = eg
   ctx.fillRect(0, 0, W, H)
 }
@@ -124,76 +136,138 @@ function drawLines(ctx: CanvasRenderingContext2D, W: number, H: number) {
   ctx.beginPath(); ctx.arc(psR.x, psR.y, 2 * psR.sc, 0, Math.PI * 2); ctx.fill()
 }
 
-// ── Goals (proper top-down rectangle) ─────────────────────────────
+// ── Goals: proper 3D standing goal (vertical posts + crossbar + net) ──
 function drawGoals(ctx: CanvasRenderingContext2D, W: number, H: number, litLeft: boolean, litRight: boolean) {
-  const GD = 0.10   // goal depth beyond end line (pitch units)
-  const GZ = 0.155  // half-goal width (pitch units)
+  const GZ = 0.155  // half-goal width (pitch z-axis)
+  const GD = 0.08   // goal depth beyond end line
 
   for (const side of [-1, 1] as const) {
     const lit = side < 0 ? litLeft : litRight
-    const ox = side
-    const bx = side * (1 + GD)   // back of goal (outside field)
+    const ox  = side               // goal line x
+    const bx  = side * (1 + GD)   // back of goal x
 
-    // 4 corners of goal
-    const p1 = proj(ox,  GZ, W, H)   // front near post
-    const p2 = proj(ox, -GZ, W, H)   // front far post
-    const p3 = proj(bx,  GZ, W, H)   // back near
-    const p4 = proj(bx, -GZ, W, H)   // back far
+    // Ground-level projected corners
+    const fL = proj(ox, -GZ, W, H)   // front-left post base
+    const fR = proj(ox,  GZ, W, H)   // front-right post base
+    const bL = proj(bx, -GZ, W, H)   // back-left base
+    const bR = proj(bx,  GZ, W, H)   // back-right base
 
-    // Net fill
-    ctx.fillStyle = lit ? 'rgba(80,255,140,0.30)' : 'rgba(255,255,255,0.07)'
+    // Post height in screen pixels — scaled by perspective
+    const scF = (fL.sc + fR.sc) / 2
+    const scB = (bL.sc + bR.sc) / 2
+    // Goal height matches player sprite height: CANVAS_H * scale * sprite-multiplier
+    const GH  = CANVAS_H * scF * 0.65
+    const GHB = CANVAS_H * scB * 0.65
+
+    // TOP of posts
+    const fLt = { x: fL.x, y: fL.y - GH  }
+    const fRt = { x: fR.x, y: fR.y - GH  }
+    const bLt = { x: bL.x, y: bL.y - GHB }
+    const bRt = { x: bR.x, y: bR.y - GHB }
+
+    const netFill  = lit ? 'rgba(60,255,140,0.18)' : 'rgba(200,215,255,0.07)'
+    const netStroke = lit ? 'rgba(100,255,170,0.30)' : 'rgba(200,200,220,0.18)'
+
+    // ── Net faces (back, sides, top, ground) ──
+    ctx.fillStyle = netFill
+
+    // Back face
     ctx.beginPath()
-    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y)
-    ctx.lineTo(p4.x, p4.y); ctx.lineTo(p3.x, p3.y)
+    ctx.moveTo(bLt.x, bLt.y); ctx.lineTo(bRt.x, bRt.y)
+    ctx.lineTo(bR.x,  bR.y ); ctx.lineTo(bL.x,  bL.y )
     ctx.closePath(); ctx.fill()
 
-    // Net grid
-    ctx.strokeStyle = lit ? 'rgba(120,255,180,0.40)' : 'rgba(200,200,200,0.22)'
-    ctx.lineWidth = 1
-    for (let n = 1; n < 4; n++) {
-      const f = n / 4
-      const gz = -GZ + f * 2 * GZ
-      const gf = proj(ox, gz, W, H)
-      const gb = proj(bx, gz, W, H)
-      ctx.beginPath(); ctx.moveTo(gf.x, gf.y); ctx.lineTo(gb.x, gb.y); ctx.stroke()
-    }
+    // Left side face
+    ctx.beginPath()
+    ctx.moveTo(fLt.x, fLt.y); ctx.lineTo(bLt.x, bLt.y)
+    ctx.lineTo(bL.x,  bL.y ); ctx.lineTo(fL.x,  fL.y )
+    ctx.closePath(); ctx.fill()
+
+    // Right side face
+    ctx.beginPath()
+    ctx.moveTo(fRt.x, fRt.y); ctx.lineTo(bRt.x, bRt.y)
+    ctx.lineTo(bR.x,  bR.y ); ctx.lineTo(fR.x,  fR.y )
+    ctx.closePath(); ctx.fill()
+
+    // Top face (roof of net)
+    ctx.beginPath()
+    ctx.moveTo(fLt.x, fLt.y); ctx.lineTo(fRt.x, fRt.y)
+    ctx.lineTo(bRt.x, bRt.y); ctx.lineTo(bLt.x, bLt.y)
+    ctx.closePath(); ctx.fill()
+
+    // Ground face (floor of net)
+    ctx.fillStyle = lit ? 'rgba(40,200,110,0.12)' : 'rgba(180,200,240,0.05)'
+    ctx.beginPath()
+    ctx.moveTo(fL.x, fL.y); ctx.lineTo(fR.x, fR.y)
+    ctx.lineTo(bR.x, bR.y); ctx.lineTo(bL.x, bL.y)
+    ctx.closePath(); ctx.fill()
+
+    // ── Net line detail (sparse, not checkered) ──
+    ctx.strokeStyle = netStroke
+    ctx.lineWidth = 0.8
+
+    // Vertical lines on back face
     for (let n = 1; n < 3; n++) {
       const f = n / 3
-      const gx = ox + (bx - ox) * f
-      const gn = proj(gx,  GZ, W, H)
-      const gfr = proj(gx, -GZ, W, H)
-      ctx.beginPath(); ctx.moveTo(gn.x, gn.y); ctx.lineTo(gfr.x, gfr.y); ctx.stroke()
+      const mx = bL.x  + (bR.x  - bL.x ) * f
+      const myt = bLt.y + (bRt.y - bLt.y) * f
+      const myb = bL.y  + (bR.y  - bL.y ) * f
+      ctx.beginPath(); ctx.moveTo(mx, myt); ctx.lineTo(mx, myb); ctx.stroke()
     }
+    // Horizontal line on back face (halfway up)
+    const hbLx = bL.x,  hbLy = bL.y  + (bLt.y - bL.y)  * 0.5
+    const hbRx = bR.x,  hbRy = bR.y  + (bRt.y - bR.y)  * 0.5
+    ctx.beginPath(); ctx.moveTo(hbLx, hbLy); ctx.lineTo(hbRx, hbRy); ctx.stroke()
 
-    // Goal mouth (white posts)
-    ctx.strokeStyle = '#ffffff'
-    ctx.lineWidth = 4
+    // Diagonal lines on side faces (gives net feel without checkered look)
+    // Left side
+    ctx.beginPath(); ctx.moveTo(fLt.x, fLt.y); ctx.lineTo(bL.x, bL.y); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(fL.x, fL.y);   ctx.lineTo(bLt.x, bLt.y); ctx.stroke()
+    // Right side
+    ctx.beginPath(); ctx.moveTo(fRt.x, fRt.y); ctx.lineTo(bR.x, bR.y); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(fR.x, fR.y);   ctx.lineTo(bRt.x, bRt.y); ctx.stroke()
+
+    // ── Goal frame: posts + crossbar ──
+    const postCol = lit ? '#90ffc0' : '#ffffff'
     ctx.lineCap = 'round'
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke()
 
-    // Side posts
-    ctx.strokeStyle = 'rgba(220,220,220,0.75)'
-    ctx.lineWidth = 2.5
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p3.x, p3.y); ctx.stroke()
-    ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(p4.x, p4.y); ctx.stroke()
+    // Left vertical post
+    ctx.strokeStyle = postCol; ctx.lineWidth = Math.max(2.5, 3.5 * scF)
+    ctx.beginPath(); ctx.moveTo(fL.x, fL.y); ctx.lineTo(fLt.x, fLt.y); ctx.stroke()
+    // Right vertical post
+    ctx.beginPath(); ctx.moveTo(fR.x, fR.y); ctx.lineTo(fRt.x, fRt.y); ctx.stroke()
+    // Crossbar
+    ctx.beginPath(); ctx.moveTo(fLt.x, fLt.y); ctx.lineTo(fRt.x, fRt.y); ctx.stroke()
 
-    // Back line
-    ctx.strokeStyle = 'rgba(180,180,180,0.55)'
-    ctx.lineWidth = 2
-    ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke()
+    // Back posts (thinner, faded)
+    ctx.strokeStyle = lit ? 'rgba(120,255,180,0.65)' : 'rgba(200,210,240,0.55)'
+    ctx.lineWidth = Math.max(1.5, 2 * scB)
+    ctx.beginPath(); ctx.moveTo(bL.x, bL.y); ctx.lineTo(bLt.x, bLt.y); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(bR.x, bR.y); ctx.lineTo(bRt.x, bRt.y); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(bLt.x, bLt.y); ctx.lineTo(bRt.x, bRt.y); ctx.stroke()
 
-    // Glow on goal when lit
+    // Side bars (top of posts → back)
+    ctx.strokeStyle = lit ? 'rgba(100,255,165,0.60)' : 'rgba(200,205,235,0.50)'
+    ctx.lineWidth = Math.max(1.5, 2 * scF)
+    ctx.beginPath(); ctx.moveTo(fLt.x, fLt.y); ctx.lineTo(bLt.x, bLt.y); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(fRt.x, fRt.y); ctx.lineTo(bRt.x, bRt.y); ctx.stroke()
+
+    // Goal-line ground segment (white, matches pitch lines)
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)'
+    ctx.lineWidth = Math.max(1.5, W / 300)
+    ctx.beginPath(); ctx.moveTo(fL.x, fL.y); ctx.lineTo(fR.x, fR.y); ctx.stroke()
+
+    // ── Celebration glow when lit ──
     if (lit) {
-      ctx.fillStyle = 'rgba(80,255,140,0.18)'
-      ctx.beginPath()
-      const cx = (p1.x + p2.x + p3.x + p4.x) / 4
-      const cy = (p1.y + p2.y + p3.y + p4.y) / 4
-      const r = Math.max(p3.sc, p4.sc) * 40
+      const cx = (fL.x + fR.x) / 2
+      const cy = (fLt.y + fRt.y) / 2
+      const r  = GH * 2.2
       const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
-      rg.addColorStop(0, 'rgba(80,255,140,0.35)')
+      rg.addColorStop(0, 'rgba(60,255,140,0.38)')
+      rg.addColorStop(0.5,'rgba(30,200,100,0.14)')
       rg.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = rg
-      ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
     }
   }
 }
@@ -257,8 +331,6 @@ function formation(isA: boolean, phase: string, bpx: number): Slot[] {
 
 // Hair palette per NPC slot (differentiates teammates visually)
 const HAIR = ['#1A0A00', '#3e1a0c', '#8a6410', '#0e0520', '#2a1008']
-// NPC role labels drawn as tiny badge
-const NPC_ROLES = ['GK', 'LB', 'RB', 'CM']
 
 // ── Wander (NPCs) ─────────────────────────────────────────────────
 interface Wander { dx: number; dz: number; vx: number; vz: number; ph: number; spd: number }
@@ -330,20 +402,20 @@ export default function PitchTopDown({
       colors: PlayerColors, frame: FootballFrame, fl: boolean,
       px: number, pz: number,
       isAgent: boolean, hasBall: boolean, teamCol: string, t: number,
-      role?: string,
     ) {
       const { x, y, sc } = proj(px, pz, W, H)
       const sp = sprite(colors, frame, fl, hasBall)
-      const sw = CANVAS_W * sc * 0.95
-      const sh = CANVAS_H * sc * 0.95
+      // Sprite scaled to ~65% of native canvas size — sprites are P=6 (84×156px native)
+      // so 0.65 gives ~55×101px at sc=1, chunky ISS-style pixels
+      const sw = CANVAS_W * sc * 0.65
+      const sh = CANVAS_H * sc * 0.65
 
       // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.26)'
-      ctx.beginPath(); ctx.ellipse(x, y, sw * 0.33, sh * 0.050, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(0,0,0,0.30)'
+      ctx.beginPath(); ctx.ellipse(x, y, sw * 0.36, sh * 0.055, 0, 0, Math.PI * 2); ctx.fill()
 
-      // Sprite (smooth, not pixelated)
-      ctx.imageSmoothingEnabled = true
-      ctx.imageSmoothingQuality = 'high'
+      // 🎮 Crispy pixel-art rendering — no smoothing = ISS chunky look
+      ctx.imageSmoothingEnabled = false
       ctx.drawImage(sp, x - sw / 2, y - sh, sw, sh)
 
       // Agent indicator (floating triangle)
@@ -355,16 +427,6 @@ export default function PitchTopDown({
         ctx.strokeStyle = 'rgba(255,255,255,0.80)'; ctx.lineWidth = 1.2; ctx.stroke()
       }
 
-      // NPC role badge (tiny label above head)
-      if (role && !isAgent) {
-        const badgeY = y - sh - 3 * sc
-        ctx.font = `bold ${Math.round(7 * sc)}px monospace`
-        ctx.textAlign = 'center'
-        ctx.fillStyle = 'rgba(0,0,0,0.6)'
-        ctx.fillRect(x - 8 * sc, badgeY - 7 * sc, 16 * sc, 8 * sc)
-        ctx.fillStyle = 'rgba(255,255,255,0.70)'
-        ctx.fillText(role, x, badgeY - 1 * sc)
-      }
     }
 
     function render(t: number) {
@@ -396,8 +458,7 @@ export default function PitchTopDown({
         const fr = isAg ? fA : (w ? npcFrame(w) : 'idle')
         const hasBall = isAg && agentAAtk
         const col = isAg ? { ...colA } : npcColors(colA, i)
-        const role = isAg ? undefined : NPC_ROLES[i - 1]
-        draws.push({ pz, fn: () => drawSprite(ctx, W, H, col, fr, false, px, pz, isAg && agentAAtk, hasBall, teamA.primaryColor, t, role) })
+        draws.push({ pz, fn: () => drawSprite(ctx, W, H, col, fr, false, px, pz, isAg && agentAAtk, hasBall, teamA.primaryColor, t) })
       })
 
       slotsB.forEach((s, i) => {
@@ -408,8 +469,7 @@ export default function PitchTopDown({
         const fr = isAg ? fB : (w ? npcFrame(w) : 'idle')
         const hasBall = isAg && agentBAtk
         const col = isAg ? { ...colB } : npcColors(colB, i)
-        const role = isAg ? undefined : NPC_ROLES[i - 1]
-        draws.push({ pz, fn: () => drawSprite(ctx, W, H, col, fr, true, px, pz, isAg && agentBAtk, hasBall, teamB.primaryColor, t, role) })
+        draws.push({ pz, fn: () => drawSprite(ctx, W, H, col, fr, true, px, pz, isAg && agentBAtk, hasBall, teamB.primaryColor, t) })
       })
 
       const bz = Math.sin(t * 0.0013) * 0.08 + 0.12

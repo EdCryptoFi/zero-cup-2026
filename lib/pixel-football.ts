@@ -1,5 +1,6 @@
 // ISS-style 16-bit pixel art football players
-// Canvas: 56x104 (14×26 "pixels" at P=4 each)
+// 14 × 20 "macro-pixels" at P=5 → 70×100 native canvas
+// Key ISS look: black 1-px outline around EVERY color block
 
 export type FootballFrame = 'idle' | 'run0' | 'run1' | 'dribble0' | 'dribble1' | 'shoot' | 'celebrate' | 'fall'
 
@@ -11,91 +12,73 @@ export interface PlayerColors {
   hair?: string
 }
 
-export const CANVAS_W = 56
-export const CANVAS_H = 104
-const P = 4
+export const CANVAS_W = 70   // 14 cols × P=5
+export const CANVAS_H = 100  // 20 rows × P=5
+const P = 5
 
 // ── Color helpers ─────────────────────────────────────────────────
 function hexRgb(hex: string): [number, number, number] | null {
-  if (!hex.startsWith('#') || hex.length < 7) return null
-  return [
-    parseInt(hex.slice(1, 3), 16),
-    parseInt(hex.slice(3, 5), 16),
-    parseInt(hex.slice(5, 7), 16),
-  ]
+  if (!hex || !hex.startsWith('#') || hex.length < 7) return null
+  return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)]
 }
-
 function adj(hex: string, n: number): string {
-  const rgb = hexRgb(hex)
-  if (!rgb) return hex
-  const [r, g, b] = rgb.map(c => Math.max(0, Math.min(255, c + n)))
-  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`
+  const rgb = hexRgb(hex); if (!rgb) return hex
+  const [r,g,b] = rgb.map(c => Math.max(0, Math.min(255, c + n)))
+  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`
 }
 
-// ── Pixel fill ────────────────────────────────────────────────────
-function f(
+// ── Core primitive: fill a block with 1-pixel black outline (ISS key look) ──
+// ox, oy = grid coords; w, h = grid size (default 1×1)
+function px(
   ctx: CanvasRenderingContext2D,
-  x: number, y: number,
+  ox: number, oy: number,
   color: string,
   w = 1, h = 1,
 ) {
+  // Black outline (1 actual pixel inset from each side)
+  ctx.fillStyle = '#060606'
+  ctx.fillRect(ox * P - 1, oy * P - 1, w * P + 2, h * P + 2)
+  // Color fill
   ctx.fillStyle = color
-  ctx.fillRect(x * P, y * P, w * P, h * P)
+  ctx.fillRect(ox * P, oy * P, w * P, h * P)
 }
 
-// ── Draw outline (1 pixel dark border around any filled rect) ─────
-function fo(
-  ctx: CanvasRenderingContext2D,
-  x: number, y: number,
-  w = 1, h = 1,
-) {
-  ctx.fillStyle = 'rgba(0,0,0,0.55)'
-  // top
-  ctx.fillRect((x - 0.15) * P, (y - 0.15) * P, (w + 0.3) * P, 0.15 * P)
-  // bottom
-  ctx.fillRect((x - 0.15) * P, (y + h) * P, (w + 0.3) * P, 0.15 * P)
-  // left
-  ctx.fillRect((x - 0.15) * P, y * P, 0.15 * P, h * P)
-  // right
-  ctx.fillRect((x + w) * P, y * P, 0.15 * P, h * P)
+// Fill without outline (for inner details, highlights, eyes)
+function f(ctx: CanvasRenderingContext2D, ox: number, oy: number, color: string, w = 1, h = 1) {
+  ctx.fillStyle = color
+  ctx.fillRect(ox * P, oy * P, w * P, h * P)
 }
 
-// ── Shadow under player ──────────────────────────────────────────
-function drawShadow(ctx: CanvasRenderingContext2D, y: number) {
-  ctx.fillStyle = 'rgba(0,0,0,0.28)'
-  ctx.beginPath()
-  ctx.ellipse(CANVAS_W / 2, y * P + P * 0.5, P * 3.5, P * 0.6, 0, 0, Math.PI * 2)
-  ctx.fill()
-}
-
-// ── Ball ─────────────────────────────────────────────────────────
-function drawBall(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  const cx = (x + 0.5) * P
-  const cy = (y + 0.5) * P
-  const r = P * 1.3
-
+// ── Ball (used when hasBall=true) ─────────────────────────────────
+function drawBall(ctx: CanvasRenderingContext2D, ox: number, oy: number) {
+  const cx = (ox + 0.5) * P, cy = (oy + 0.5) * P, r = P * 1.1
+  ctx.fillStyle = '#050505'
+  ctx.beginPath(); ctx.arc(cx, cy, r + 1, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#f0f0f0'
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
-
-  // Pentagon patches for football look
-  ctx.fillStyle = '#111'
-  ctx.beginPath(); ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2); ctx.fill()
-
-  ctx.strokeStyle = '#333'; ctx.lineWidth = 0.8
+  ctx.fillStyle = '#1a1a1a'
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.33, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 0.7
   for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 - Math.PI / 2
+    const a = (i/5)*Math.PI*2
     ctx.beginPath()
-    ctx.moveTo(cx + Math.cos(a) * r * 0.35, cy + Math.sin(a) * r * 0.35)
-    ctx.lineTo(cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 0.9)
+    ctx.moveTo(cx + Math.cos(a)*r*0.33, cy + Math.sin(a)*r*0.33)
+    ctx.lineTo(cx + Math.cos(a)*r*0.88, cy + Math.sin(a)*r*0.88)
     ctx.stroke()
   }
-
-  // Highlight
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'
-  ctx.beginPath(); ctx.arc(cx - r * 0.3, cy - r * 0.3, r * 0.25, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = 'rgba(255,255,255,0.65)'
+  ctx.beginPath(); ctx.arc(cx - r*0.28, cy - r*0.28, r*0.22, 0, Math.PI*2); ctx.fill()
 }
 
 // ── Main draw function ────────────────────────────────────────────
+// Grid layout (14 cols × 20 rows):
+//  0-1  : Hair
+//  2-5  : Head / face
+//  6    : Neck
+//  7-11 : Jersey (arms hang at 8-10 sides)
+//  12-13: Shorts
+//  14-16: Socks
+//  17-19: Boots
 export function drawFootballPlayer(
   ctx: CanvasRenderingContext2D,
   frame: FootballFrame,
@@ -105,317 +88,218 @@ export function drawFootballPlayer(
 ) {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
 
-  if (facingLeft) {
-    ctx.save()
-    ctx.scale(-1, 1)
-    ctx.translate(-CANVAS_W, 0)
+  if (facingLeft) { ctx.save(); ctx.scale(-1,1); ctx.translate(-CANVAS_W, 0) }
+
+  const sk  = '#F4C27A'     // skin
+  const skD = '#D4944A'     // skin shadow
+  const skH = '#FFD9A0'     // skin highlight
+  const hr  = colors.hair ?? '#1A0A00'
+  const hrH = adj(hr, 60)
+  const J   = colors.jersey
+  const JH  = adj(J, 75)
+  const JD  = adj(J, -50)
+  const S   = colors.shorts
+  const SH  = adj(S, 45)
+  const K   = colors.socks
+  const KH  = adj(K, 55)
+  const Bo  = colors.boots
+  const BoH = adj(Bo, 65)
+
+  if (frame === 'fall') {
+    // Horizontal fallen player
+    ctx.save(); ctx.translate(0, CANVAS_H/2); ctx.rotate(-Math.PI/2)
+    ctx.translate(-CANVAS_H/2, -CANVAS_W/2)
+    // Body horizontal
+    px(ctx, 0, 5, hr, 3, 3)      // hair
+    px(ctx, 3, 4, sk, 4, 4)      // face
+    f(ctx, 3, 5, '#1a1a2e', 1, 1); f(ctx, 5, 5, '#1a1a2e', 1, 1) // eyes
+    px(ctx, 7, 4, JH, 4, 2)      // jersey top
+    px(ctx, 7, 6, J,  4, 3)      // jersey body
+    px(ctx, 11, 4, S, 3, 3)      // shorts
+    px(ctx, 14, 5, K, 2, 2)      // socks
+    px(ctx, 16, 4, Bo, 3, 3)     // boots
+    ctx.restore()
+    if (facingLeft) ctx.restore()
+    return
   }
 
-  const sk = '#F5C27A'              // skin tone
-  const skD = '#E0A860'             // skin shadow
-  const hr = colors.hair ?? '#1A0A00'
-  const hrH = adj(hr, 50)           // hair highlight
+  // ── Ground shadow ────────────────────────────────────────────────
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'
+  ctx.beginPath()
+  ctx.ellipse(CANVAS_W/2, CANVAS_H - P*0.4, P*4, P*0.5, 0, 0, Math.PI*2)
+  ctx.fill()
 
-  const J = colors.jersey
-  const JH = adj(J, 70)             // jersey highlight
-  const JD = adj(J, -45)            // jersey shadow
-  const S = colors.shorts
-  const SH = adj(S, 40)
-  const K = colors.socks
-  const KH = adj(K, 50)
-  const B = colors.boots
-  const BH = adj(B, 60)
+  // ── HAIR (rows 0-1) ──────────────────────────────────────────────
+  px(ctx, 4, 0, hr, 6, 1)          // top row
+  px(ctx, 3, 1, hr, 8, 1)          // wider
+  f(ctx, 4, 0, hrH, 3, 1)          // highlight
 
-  // ── GROUND SHADOW ───────────────────────────────────────────────
-  if (frame !== 'fall') drawShadow(ctx, 23)
-
-  // ── HAIR ────────────────────────────────────────────────────────
-  f(ctx, 4, 0, hr, 6, 1)           // hair top
-  f(ctx, 3, 1, hr, 8, 2)           // hair body
-  f(ctx, 3, 1, hrH, 3, 1)          // hair highlight (left side)
-
-  // ── HEAD ────────────────────────────────────────────────────────
-  f(ctx, 3, 3, sk, 8, 4)           // face
-  f(ctx, 3, 3, skD, 8, 1)          // forehead slight shadow from hair
-  // cheekbones highlight
-  f(ctx, 3, 4, JH.replace(JH, sk), 1, 2)
-  // eyebrows
-  f(ctx, 4, 3, '#5C3010', 2, 1)
-  f(ctx, 8, 3, '#5C3010', 2, 1)
-  // eyes
-  f(ctx, 4, 4, '#1a1a2e', 2, 1)
-  f(ctx, 8, 4, '#1a1a2e', 2, 1)
-  // eye whites
-  f(ctx, 4, 4, '#e0e0e0', 1, 1)
-  f(ctx, 8, 4, '#e0e0e0', 1, 1)
-  // pupils
-  f(ctx, 5, 4, '#111', 1, 1)
-  f(ctx, 9, 4, '#111', 1, 1)
-  // nose
+  // ── HEAD (rows 2-5) ──────────────────────────────────────────────
+  px(ctx, 2, 2, sk, 10, 4)         // full face block
+  f(ctx, 2, 2, skD, 10, 1)         // forehead shadow
+  f(ctx, 2, 3, skH, 1, 2)          // left edge highlight
+  // Eyebrows
+  f(ctx, 3, 3, '#3a1e08', 3, 1)
+  f(ctx, 8, 3, '#3a1e08', 3, 1)
+  // Eyes (left + right)
+  f(ctx, 3, 4, '#0f0f20', 3, 2)    // eye socket L
+  f(ctx, 8, 4, '#0f0f20', 3, 2)    // eye socket R
+  f(ctx, 3, 4, '#dde0ff', 2, 1)    // white L
+  f(ctx, 8, 4, '#dde0ff', 2, 1)    // white R
+  f(ctx, 4, 4, '#111', 1, 1)       // pupil L
+  f(ctx, 9, 4, '#111', 1, 1)       // pupil R
+  // Nose
   f(ctx, 6, 5, skD, 2, 1)
-  // mouth
-  f(ctx, 5, 6, '#7A3020', 4, 1)
-  f(ctx, 6, 6, '#cc8866', 2, 1)    // lips
+  // Mouth
+  f(ctx, 4, 6, '#7A2818', 6, 1)
+  f(ctx, 5, 6, '#CC7755', 4, 1)    // lip
+  // Ears
+  px(ctx, 1, 3, skD, 1, 2)
+  px(ctx, 12, 3, skD, 1, 2)
 
-  // ── NECK ────────────────────────────────────────────────────────
-  f(ctx, 5, 7, sk, 4, 1)
-  f(ctx, 5, 7, skD, 1, 1)          // neck shadow
+  // ── NECK (row 6) ─────────────────────────────────────────────────
+  px(ctx, 5, 7, sk, 4, 1)
+  f(ctx, 5, 7, skD, 1, 1)
 
-  // ── JERSEY ──────────────────────────────────────────────────────
-  // Upper jersey (highlight)
-  f(ctx, 3, 8, JH, 8, 2)
-  // Mid stripe (team accent)
-  f(ctx, 3, 10, J, 8, 1)
-  f(ctx, 3, 10, '#ffffff', 8, 1)   // white stripe detail
-  f(ctx, 3, 10, J, 8, 1)           // overwrite with jersey (faint stripe effect)
-  // Main jersey body
-  f(ctx, 3, 11, J, 8, 3)
-  // Lower jersey shadow
-  f(ctx, 3, 14, JD, 8, 1)
+  // ── JERSEY (rows 7-11) ───────────────────────────────────────────
+  px(ctx, 2, 8, JH, 10, 2)         // shoulder/chest (highlight)
+  px(ctx, 2, 10, J, 10, 2)         // mid jersey
+  px(ctx, 2, 12, JD, 10, 1)        // jersey bottom shadow
   // Collar
-  f(ctx, 5, 8, '#ffffff', 4, 1)
+  f(ctx, 5, 8, '#fff', 4, 1)
   f(ctx, 5, 8, JD, 4, 1)
+  // Jersey stripe detail (vertical)
+  f(ctx, 6, 9, JH, 2, 3)
 
-  // ── ARMS ────────────────────────────────────────────────────────
+  // ── ARMS (frame-dependent, cols 0-1 and 12-13) ───────────────────
   if (frame === 'celebrate') {
-    // Arms raised high
-    f(ctx, 1, 4, J, 2, 5)
-    f(ctx, 11, 4, J, 2, 5)
-    f(ctx, 1, 7, sk, 2, 2)
-    f(ctx, 11, 7, sk, 2, 2)
+    px(ctx, 0, 4, J, 2, 4);  f(ctx, 0, 4, sk, 2, 2)   // left arm up
+    px(ctx, 12, 4, J, 2, 4); f(ctx, 12, 4, sk, 2, 2)  // right arm up
   } else if (frame === 'shoot') {
-    // Left arm outstretched for balance, right tucked
-    f(ctx, 0, 9, J, 2, 4)
-    f(ctx, 0, 11, sk, 2, 2)
-    f(ctx, 12, 10, J, 2, 3)
-    f(ctx, 12, 12, sk, 2, 1)
+    px(ctx, 0, 10, J, 2, 3); f(ctx, 0, 12, sk, 2, 1)
+    px(ctx, 12, 9, J, 2, 3); f(ctx, 12, 11, sk, 2, 1)
   } else if (frame === 'run0') {
-    // Arms swing opposite to legs
-    f(ctx, 0, 10, J, 2, 3)
-    f(ctx, 0, 12, sk, 2, 2)
-    f(ctx, 12, 9, J, 2, 3)
-    f(ctx, 12, 11, sk, 2, 2)
+    px(ctx, 0, 11, J, 2, 2); f(ctx, 0, 12, sk, 2, 1)
+    px(ctx, 12, 9, J, 2, 2); f(ctx, 12, 10, sk, 2, 1)
   } else if (frame === 'run1') {
-    f(ctx, 0, 9, J, 2, 3)
-    f(ctx, 0, 11, sk, 2, 2)
-    f(ctx, 12, 10, J, 2, 3)
-    f(ctx, 12, 12, sk, 2, 2)
+    px(ctx, 0, 9, J, 2, 2);  f(ctx, 0, 10, sk, 2, 1)
+    px(ctx, 12, 11, J, 2, 2); f(ctx, 12, 12, sk, 2, 1)
   } else {
-    // Normal arms
-    f(ctx, 1, 9, J, 2, 4)
-    f(ctx, 1, 12, sk, 2, 2)
-    f(ctx, 11, 9, J, 2, 4)
-    f(ctx, 11, 12, sk, 2, 2)
+    px(ctx, 0, 9, J, 2, 3);  f(ctx, 0, 11, sk, 2, 1)
+    px(ctx, 12, 9, J, 2, 3); f(ctx, 12, 11, sk, 2, 1)
   }
 
-  // ── SHORTS ──────────────────────────────────────────────────────
-  f(ctx, 3, 15, SH, 8, 1)          // shorts highlight
-  f(ctx, 3, 16, S, 8, 2)
-  // shorts stripe (side stripe accent)
-  f(ctx, 3, 15, JD, 1, 3)
-  f(ctx, 10, 15, JD, 1, 3)
+  // ── SHORTS (rows 12-13) ──────────────────────────────────────────
+  px(ctx, 3, 13, SH, 8, 1)
+  px(ctx, 3, 14, S, 8, 1)
+  // Side stripe
+  f(ctx, 3, 13, JD, 1, 2); f(ctx, 10, 13, JD, 1, 2)
 
-  // ── LEGS (frame-dependent) ──────────────────────────────────────
+  // ── LEGS (frame-dependent) ───────────────────────────────────────
   switch (frame) {
     case 'idle':
-      // Standing, slight spread
       // Left leg
-      f(ctx, 3, 18, K, 2, 5)
-      f(ctx, 3, 18, KH, 2, 1)      // sock fold
+      px(ctx, 3, 15, K, 2, 3); f(ctx, 3, 15, KH, 2, 1)
+      px(ctx, 2, 18, Bo, 4, 2); f(ctx, 2, 18, BoH, 4, 1); f(ctx, 4, 18, '#fff', 1, 1)
       // Right leg
-      f(ctx, 9, 18, K, 2, 5)
-      f(ctx, 9, 18, KH, 2, 1)
-      // Boots
-      f(ctx, 2, 23, B, 4, 2)
-      f(ctx, 2, 23, BH, 4, 1)      // boot highlight
-      f(ctx, 4, 23, '#fff', 1, 1)  // lace
-      f(ctx, 8, 23, B, 4, 2)
-      f(ctx, 8, 23, BH, 4, 1)
-      f(ctx, 10, 23, '#fff', 1, 1)
-      if (hasBall) drawBall(ctx, 7, 22)
+      px(ctx, 9, 15, K, 2, 3); f(ctx, 9, 15, KH, 2, 1)
+      px(ctx, 8, 18, Bo, 4, 2); f(ctx, 8, 18, BoH, 4, 1); f(ctx, 10, 18, '#fff', 1, 1)
+      if (hasBall) drawBall(ctx, 6, 17)
       break
 
     case 'run0':
-      // Right leg forward, left leg back
-      // Left leg (back)
-      f(ctx, 2, 18, K, 2, 3)
-      f(ctx, 1, 21, K, 2, 2)
-      f(ctx, 0, 23, B, 4, 2)
-      f(ctx, 0, 23, BH, 4, 1)
-      // Right leg (forward)
-      f(ctx, 9, 18, K, 2, 5)
-      f(ctx, 9, 18, KH, 2, 1)
-      f(ctx, 8, 23, B, 5, 2)
-      f(ctx, 8, 23, BH, 5, 1)
-      f(ctx, 10, 23, '#fff', 1, 1)
-      if (hasBall) drawBall(ctx, 8, 22)
+      // Right leg forward
+      px(ctx, 9, 15, K, 2, 3); f(ctx, 9, 15, KH, 2, 1)
+      px(ctx, 8, 18, Bo, 5, 2); f(ctx, 8, 18, BoH, 5, 1)
+      // Left leg back (raised)
+      px(ctx, 2, 15, K, 2, 2)
+      px(ctx, 1, 17, K, 2, 2)
+      px(ctx, 0, 18, Bo, 4, 2); f(ctx, 0, 18, BoH, 4, 1)
+      if (hasBall) drawBall(ctx, 8, 17)
       break
 
     case 'run1':
-      // Left leg forward, right leg back
-      f(ctx, 3, 18, K, 2, 5)
-      f(ctx, 3, 18, KH, 2, 1)
-      f(ctx, 2, 23, B, 5, 2)
-      f(ctx, 2, 23, BH, 5, 1)
-      f(ctx, 4, 23, '#fff', 1, 1)
-      // Right (back)
-      f(ctx, 10, 18, K, 2, 3)
-      f(ctx, 11, 21, K, 2, 2)
-      f(ctx, 10, 23, B, 4, 2)
-      f(ctx, 10, 23, BH, 4, 1)
-      if (hasBall) drawBall(ctx, 3, 22)
+      // Left leg forward
+      px(ctx, 3, 15, K, 2, 3); f(ctx, 3, 15, KH, 2, 1)
+      px(ctx, 2, 18, Bo, 5, 2); f(ctx, 2, 18, BoH, 5, 1)
+      // Right leg back (raised)
+      px(ctx, 10, 15, K, 2, 2)
+      px(ctx, 11, 17, K, 2, 2)
+      px(ctx, 10, 18, Bo, 4, 2); f(ctx, 10, 18, BoH, 4, 1)
+      if (hasBall) drawBall(ctx, 4, 17)
       break
 
     case 'dribble0':
-      // Stepover — legs wide open
-      f(ctx, 1, 18, K, 2, 4)
-      f(ctx, 1, 18, KH, 2, 1)
-      f(ctx, 10, 18, K, 2, 4)
-      f(ctx, 10, 18, KH, 2, 1)
-      f(ctx, 0, 22, B, 4, 2)
-      f(ctx, 0, 22, BH, 4, 1)
-      f(ctx, 9, 22, B, 4, 2)
-      f(ctx, 9, 22, BH, 4, 1)
-      if (hasBall) drawBall(ctx, 5, 23)
+      px(ctx, 2, 15, K, 2, 3); f(ctx, 2, 15, KH, 2, 1)
+      px(ctx, 10, 15, K, 2, 3); f(ctx, 10, 15, KH, 2, 1)
+      px(ctx, 1, 18, Bo, 5, 2); f(ctx, 1, 18, BoH, 5, 1)
+      px(ctx, 8, 18, Bo, 5, 2); f(ctx, 8, 18, BoH, 5, 1)
+      if (hasBall) drawBall(ctx, 5, 17)
       break
 
     case 'dribble1':
-      // Opposite stepover
-      f(ctx, 3, 18, K, 2, 4)
-      f(ctx, 3, 18, KH, 2, 1)
-      f(ctx, 8, 18, K, 2, 4)
-      f(ctx, 8, 18, KH, 2, 1)
-      f(ctx, 2, 22, B, 4, 2)
-      f(ctx, 2, 22, BH, 4, 1)
-      f(ctx, 7, 22, B, 4, 2)
-      f(ctx, 7, 22, BH, 4, 1)
-      if (hasBall) drawBall(ctx, 6, 23)
+      px(ctx, 3, 15, K, 2, 3); f(ctx, 3, 15, KH, 2, 1)
+      px(ctx, 9, 15, K, 2, 3); f(ctx, 9, 15, KH, 2, 1)
+      px(ctx, 2, 18, Bo, 5, 2); f(ctx, 2, 18, BoH, 5, 1)
+      px(ctx, 7, 18, Bo, 5, 2); f(ctx, 7, 18, BoH, 5, 1)
+      if (hasBall) drawBall(ctx, 6, 17)
       break
 
-    case 'shoot': {
-      // Planted left leg, right leg full extension kick
-      f(ctx, 3, 18, K, 2, 5)
-      f(ctx, 3, 18, KH, 2, 1)
-      f(ctx, 2, 23, B, 4, 2)
-      f(ctx, 2, 23, BH, 4, 1)
-      // Right leg swinging forward+up
-      f(ctx, 8, 17, K, 2, 2)       // upper thigh
-      f(ctx, 9, 15, K, 2, 2)       // mid thigh
-      f(ctx, 10, 13, K, 2, 2)      // lower extending
-      f(ctx, 11, 11, K, 2, 2)      // calf
-      f(ctx, 12, 9, B, 3, 2)       // boot at apex
-      f(ctx, 12, 9, BH, 3, 1)
+    case 'shoot':
+      // Planted left leg
+      px(ctx, 3, 15, K, 2, 3); f(ctx, 3, 15, KH, 2, 1)
+      px(ctx, 2, 18, Bo, 4, 2); f(ctx, 2, 18, BoH, 4, 1)
+      // Right leg kicking forward-up
+      px(ctx, 8, 14, K, 2, 2)
+      px(ctx, 9, 12, K, 2, 2)
+      px(ctx, 10, 10, K, 2, 2)
+      px(ctx, 11, 8, Bo, 3, 2); f(ctx, 11, 8, BoH, 3, 1)
       break
-    }
 
     case 'celebrate':
-      // Wide stance, slight knee bend
-      f(ctx, 2, 18, K, 2, 4)
-      f(ctx, 2, 18, KH, 2, 1)
-      f(ctx, 10, 18, K, 2, 4)
-      f(ctx, 10, 18, KH, 2, 1)
-      f(ctx, 1, 22, B, 4, 2)
-      f(ctx, 1, 22, BH, 4, 1)
-      f(ctx, 9, 22, B, 4, 2)
-      f(ctx, 9, 22, BH, 4, 1)
+      px(ctx, 2, 15, K, 2, 3); f(ctx, 2, 15, KH, 2, 1)
+      px(ctx, 10, 15, K, 2, 3); f(ctx, 10, 15, KH, 2, 1)
+      px(ctx, 1, 18, Bo, 4, 2); f(ctx, 1, 18, BoH, 4, 1)
+      px(ctx, 9, 18, Bo, 4, 2); f(ctx, 9, 18, BoH, 4, 1)
       break
-
-    case 'fall': {
-      // Completely clear and redraw horizontal
-      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
-
-      // Ground shadow for fallen player
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'
-      ctx.beginPath()
-      ctx.ellipse(CANVAS_W / 2, 18 * P, P * 6, P * 0.8, 0, 0, Math.PI * 2)
-      ctx.fill()
-
-      // Horizontal body
-      // Hair
-      f(ctx, 0, 10, hr, 3, 4)
-      f(ctx, 0, 10, hrH, 1, 2)
-      // Face
-      f(ctx, 1, 11, sk, 2, 2)
-      f(ctx, 2, 11, '#1a1a2e', 1, 1) // eye
-      // Body
-      f(ctx, 3, 10, JH, 5, 1)
-      f(ctx, 3, 11, J, 5, 2)
-      f(ctx, 3, 13, JD, 5, 1)
-      // Arms
-      f(ctx, 2, 9, sk, 1, 1)
-      f(ctx, 2, 14, sk, 1, 1)
-      // Shorts
-      f(ctx, 8, 10, SH, 3, 1)
-      f(ctx, 8, 11, S, 3, 2)
-      // Socks
-      f(ctx, 11, 10, KH, 2, 1)
-      f(ctx, 11, 11, K, 2, 2)
-      // Boot
-      f(ctx, 13, 10, BH, 1, 1)
-      f(ctx, 13, 11, B, 1, 2)
-      break
-    }
   }
 
   if (facingLeft) ctx.restore()
 }
 
-// ── Portrait (64×64, PP=4, 16×16 grid) ──────────────────────────
+// ── Portrait (64×64, PP=4) ───────────────────────────────────────
 export const PORTRAIT_W = 64
 export const PORTRAIT_H = 64
 const PP = 4
 
 export function drawPortrait(ctx: CanvasRenderingContext2D, colors: PlayerColors): void {
   ctx.clearRect(0, 0, PORTRAIT_W, PORTRAIT_H)
-
   const fp = (x: number, y: number, color: string, w = 1, h = 1) => {
-    ctx.fillStyle = color; ctx.fillRect(x * PP, y * PP, w * PP, h * PP)
+    ctx.fillStyle = '#060606'
+    ctx.fillRect(x*PP-1, y*PP-1, w*PP+2, h*PP+2)
+    ctx.fillStyle = color
+    ctx.fillRect(x*PP, y*PP, w*PP, h*PP)
   }
-
-  const sk = '#F5C27A'; const skD = '#D4904A'
-  const hr = colors.hair ?? '#1A0A00'
-  const hrH = adj(hr, 55)
-  const J = colors.jersey; const JH = adj(J, 70); const JD = adj(J, -40)
-
-  // Background (dark team tint)
+  const ff = (x: number, y: number, color: string, w = 1, h = 1) => {
+    ctx.fillStyle = color; ctx.fillRect(x*PP, y*PP, w*PP, h*PP)
+  }
+  const sk = '#F4C27A'; const skD = '#D4944A'
+  const hr = colors.hair ?? '#1A0A00'; const hrH = adj(hr, 60)
+  const J = colors.jersey; const JH = adj(J, 75); const JD = adj(J, -40)
   const rgb = hexRgb(J)
-  ctx.fillStyle = rgb ? `rgb(${Math.round(rgb[0]*0.2)},${Math.round(rgb[1]*0.2)},${Math.round(rgb[2]*0.2)})` : '#0a0a14'
+  ctx.fillStyle = rgb ? `rgb(${Math.round(rgb[0]*0.15)},${Math.round(rgb[1]*0.15)},${Math.round(rgb[2]*0.15)})` : '#080810'
   ctx.fillRect(0, 0, PORTRAIT_W, PORTRAIT_H)
-
-  // Hair
-  fp(3, 0, hr, 10, 1)
-  fp(2, 1, hr, 12, 2)
-  fp(2, 1, hrH, 4, 1)       // shine
-
-  // Head
-  fp(2, 3, sk, 12, 9)
-  fp(2, 3, skD, 12, 1)       // forehead shadow from hair
-  fp(2, 4, skD, 1, 7)        // left cheek shadow
-  fp(13, 4, skD, 1, 7)       // right cheek shadow
-
-  // Eyebrows
-  fp(4, 4, '#5C3010', 3, 1)
-  fp(9, 4, '#5C3010', 3, 1)
-
-  // Eyes
-  fp(4, 5, '#1a1a2e', 2, 2); fp(4, 5, '#d8d8d8', 1, 1); fp(5, 5, '#111', 1, 1)
-  fp(10, 5, '#1a1a2e', 2, 2); fp(10, 5, '#d8d8d8', 1, 1); fp(11, 5, '#111', 1, 1)
-
-  // Nose
-  fp(7, 7, skD, 2, 1)
-  fp(6, 8, skD, 1, 1); fp(9, 8, skD, 1, 1)
-
-  // Mouth
-  fp(5, 10, '#7A3020', 6, 1); fp(6, 10, '#cc8866', 4, 1)
-
-  // Neck
-  fp(6, 12, sk, 4, 1)
-
-  // Jersey
-  fp(0, 13, JH, 16, 1)
-  fp(0, 14, J, 16, 1)
-  fp(0, 15, JD, 16, 1)
-  fp(5, 13, '#fff', 6, 1); fp(5, 13, J, 6, 1)  // collar
+  fp(2, 0, hr, 12, 1); fp(1, 1, hr, 14, 2); ff(2, 1, hrH, 5, 1)
+  fp(1, 3, sk, 14, 9)
+  ff(1, 3, skD, 14, 1); ff(1, 4, skD, 1, 7); ff(14, 4, skD, 1, 7)
+  ff(3, 4, '#3a1e08', 4, 1); ff(9, 4, '#3a1e08', 4, 1)
+  ff(3, 5, '#0f0f20', 3, 2); ff(3, 5, '#dde0ff', 2, 1); ff(4, 5, '#111', 1, 1)
+  ff(10, 5, '#0f0f20', 3, 2); ff(10, 5, '#dde0ff', 2, 1); ff(11, 5, '#111', 1, 1)
+  ff(7, 7, skD, 2, 1); ff(6, 9, skD, 1, 1); ff(9, 9, skD, 1, 1)
+  ff(5, 10, '#7A2818', 6, 1); ff(6, 10, '#CC7755', 4, 1)
+  ff(6, 12, sk, 4, 1)
+  fp(0, 13, JH, 16, 1); fp(0, 14, J, 16, 1); fp(0, 15, JD, 16, 1)
+  ff(5, 13, '#fff', 6, 1); ff(5, 13, J, 6, 1)
 }
 
 export function buildPlayerTexture(
@@ -424,9 +308,7 @@ export function buildPlayerTexture(
   facingLeft = false,
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  canvas.width = CANVAS_W
-  canvas.height = CANVAS_H
-  const ctx = canvas.getContext('2d')!
-  drawFootballPlayer(ctx, frame, colors, facingLeft)
+  canvas.width = CANVAS_W; canvas.height = CANVAS_H
+  drawFootballPlayer(canvas.getContext('2d')!, frame, colors, facingLeft)
   return canvas
 }

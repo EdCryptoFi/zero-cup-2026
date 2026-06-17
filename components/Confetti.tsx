@@ -39,7 +39,9 @@ export default function Confetti({ trigger, colors = ['#FFD700', '#34d0ff', '#c4
     if (trigger <= 0) return
     const c = canvasRef.current; if (!c) return
     const W = c.width || c.offsetWidth
-    for (let i = 0; i < 90; i++) {
+    // Clear previous burst so effects don't stack across goals
+    partsRef.current = []
+    for (let i = 0; i < 55; i++) {
       partsRef.current.push({
         x: W * (0.3 + Math.random() * 0.4), y: -10 - Math.random() * 40,
         vx: (Math.random() - 0.5) * 7, vy: Math.random() * 3 + 1,

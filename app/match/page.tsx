@@ -421,8 +421,8 @@ function MatchContent() {
         )}
       </AnimatePresence>
 
-      {/* ── Pitch ── */}
-      <div className="flex-1 relative min-h-0 mx-2 mt-1 rounded-md overflow-hidden" style={{ border: '2px solid #122046' }}>
+      {/* ── Pitch — constrained to ~80% of remaining space ── */}
+      <div className="relative min-h-0 mx-2 mt-1 rounded-md overflow-hidden" style={{ border: '2px solid #122046', flex: '1 1 0', maxHeight: '58vh' }}>
         <Pitch
           playerA={playerA} playerB={playerB} teamA={teamA} teamB={teamB}
           frameA={frameA} frameB={frameB} ballX={ballX} phase={phase} kind={beatKind}
